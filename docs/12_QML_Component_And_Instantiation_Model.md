@@ -34,25 +34,25 @@ over memory allocation, startup time, and runtime behaviour.
  ┌──────────────────────────────────────────────────────────────────┐
  │                    QML Instantiation Landscape                   │
  │                                                                  │
- │   ┌─────────────┐    ┌──────────────┐    ┌────────────────────┐ │
- │   │ Component{} │    │   Loader {}  │    │ Qt.createComponent │ │
- │   │  (inline    │    │  (declarative│    │  createObject()    │ │
- │   │  blueprint) │    │   lazy load) │    │  (imperative/dyn.) │ │
- │   └──────┬──────┘    └──────┬───────┘    └────────┬───────────┘ │
+ │   ┌─────────────┐    ┌──────────────┐    ┌────────────────────┐  │
+ │   │ Component{} │    │   Loader {}  │    │ Qt.createComponent │  │
+ │   │  (inline    │    │  (declarative│    │  createObject()    │  │
+ │   │  blueprint) │    │   lazy load) │    │  (imperative/dyn.) │  │
+ │   └──────┬──────┘    └──────┬───────┘    └────────┬───────────┘  │
  │          │                  │                      │             │
- │          └──────────────────┴──────────────────────┘            │
- │                             │                                   │
- │                    ┌────────▼────────┐                          │
- │                    │   QQmlEngine    │                          │
- │                    │  (owns object   │                          │
- │                    │   tree & types) │                          │
- │                    └────────┬────────┘                          │
- │                             │  instantiates                     │
- │                    ┌────────▼────────┐                          │
- │                    │  QObject tree   │                          │
- │                    │  (live items on │                          │
- │                    │   the scene)    │                          │
- │                    └─────────────────┘                          │
+ │          └──────────────────┴──────────────────────┘             │
+ │                             │                                    │
+ │                    ┌────────▼────────┐                           │
+ │                    │   QQmlEngine    │                           │
+ │                    │  (owns object   │                           │
+ │                    │   tree & types) │                           │
+ │                    └────────┬────────┘                           │
+ │                             │  instantiates                      │
+ │                    ┌────────▼────────┐                           │
+ │                    │  QObject tree   │                           │
+ │                    │  (live items on │                           │
+ │                    │   the scene)    │                           │
+ │                    └─────────────────┘                           │
  └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -80,7 +80,7 @@ file embedded directly inside another file.
  │                                     │
  │  Component {           ← blueprint  │
  │      id: cardBlueprint              │
- │      Rectangle { … }               │
+ │      Rectangle { … }                │
  │  }              │                   │
  │                 │ createObject()    │
  │  Repeater {     ▼                   │
@@ -239,13 +239,13 @@ demand.
  │  Loader  state machine                                  │
  │                                                         │
  │    active:false          active:true                    │
- │   ┌──────────┐  ──────► ┌────────────────────────────┐ │
- │   │  (empty) │          │  loading source/component  │ │
- │   │  item==  │  ◄─────  │  status: Loading → Ready   │ │
- │   │   null   │          │  item == loaded QML object │ │
- │   └──────────┘          └────────────────────────────┘ │
+ │   ┌──────────┐  ──────► ┌────────────────────────────┐  │
+ │   │  (empty) │          │  loading source/component  │  │
+ │   │  item==  │  ◄─────  │  status: Loading → Ready   │  │
+ │   │   null   │          │  item == loaded QML object │  │
+ │   └──────────┘          └────────────────────────────┘  │
  │        ▲                         │                      │
- │        │    active = false        │ loaded() signal      │
+ │        │    active = false       │ loaded() signal      │
  │        └─────────────────────────┘                      │
  └─────────────────────────────────────────────────────────┘
 ```
