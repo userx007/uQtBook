@@ -947,4 +947,4 @@ any other part of the Qt framework.
 
 ---
 
-*Next topic → [02. Signals & Slots](02_Signals_And_Slots.md)*
+*Next topic → [02. Signals & Slots](02_Signals_And_Slots_Mechanism.md)*
