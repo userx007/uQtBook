@@ -1,4 +1,4 @@
-Now let me create the detailed markdown document:The document covers all the major pillars of the topic across 8 sections:
+# 15. JavaScript Integration in QML
 
 **Inline JS** — binding expressions, inline functions, and the critical binding-vs-assignment distinction, with an ASCII diagram showing how a broken binding can never recover.
 
@@ -14,7 +14,6 @@ Now let me create the detailed markdown document:The document covers all the maj
 
 **Pitfalls** — broken bindings, heavy computation in bindings, `.pragma library` requirements, and signal/slot connections from JS.
 
-# 15. JavaScript Integration in QML
 
 ---
 
@@ -39,21 +38,21 @@ Qt's QML language is a declarative UI language that is tightly coupled with Java
 
 ```
   ┌─────────────────────────────────────────────────────────────┐
-  │                    Qt Application Stack                      │
+  │                    Qt Application Stack                     │
   │                                                             │
   │  ┌───────────────────────────────────────────────────────┐  │
   │  │                    QML Layer                          │  │
   │  │   ┌──────────────┐    ┌────────────────────────────┐  │  │
   │  │   │  Declarative │    │   JavaScript (Imperative)  │  │  │
   │  │   │  Properties  │◄──►│   Inline / .js files       │  │  │
-  │  │   │  Bindings    │    │   Singletons / Namespaces   │  │  │
+  │  │   │  Bindings    │    │   Singletons / Namespaces  │  │  │
   │  │   └──────────────┘    └────────────────────────────┘  │  │
   │  └────────────────────────┬──────────────────────────────┘  │
   │                           │  QML/C++ boundary               │
   │  ┌────────────────────────▼──────────────────────────────┐  │
-  │  │               C++ / Qt Backend Layer                   │  │
-  │  │   QObject subclasses, Q_PROPERTY, Q_INVOKABLE          │  │
-  │  │   QQmlEngine, QQmlContext, QJSEngine                   │  │
+  │  │               C++ / Qt Backend Layer                  │  │
+  │  │   QObject subclasses, Q_PROPERTY, Q_INVOKABLE         │  │
+  │  │   QQmlEngine, QQmlContext, QJSEngine                  │  │
   │  └───────────────────────────────────────────────────────┘  │
   └─────────────────────────────────────────────────────────────┘
 ```
@@ -360,15 +359,15 @@ A **singleton** in QML is a component (QML or JS) that has exactly one shared in
   ┌─────────┐   ┌─────────┐   ┌─────────┐
   │ Page A  │   │ Page B  │   │ Page C  │
   │ Settings│   │ Settings│   │ Settings│  ← 3 separate instances,
-  │ {x:10} │   │ {x:10} │   │ {x:10} │     no shared state
+  │ {x:10}  │   │ {x:10}  │   │ {x:10}  │     no shared state
   └─────────┘   └─────────┘   └─────────┘
 
   With pragma Singleton:
   ┌─────────┐   ┌─────────┐   ┌─────────┐
   │ Page A  │   │ Page B  │   │ Page C  │
   └────┬────┘   └────┬────┘   └────┬────┘
-       │              │              │
-       └──────────────┼──────────────┘
+       │             │             │
+       └─────────────┼─────────────┘
                       ▼
               ┌───────────────┐
               │  Settings     │  ← ONE shared instance
@@ -738,7 +737,7 @@ This is the most subtle and error-prone aspect of JavaScript integration in QML.
   │                                                             │
   │  Plain JS objects — GC-managed, non-deterministic           │
   │                                                             │
-  │   var obj = { x: 1, y: 2 }                                 │
+  │   var obj = { x: 1, y: 2 }                                  │
   │   var arr = [1, 2, 3]                                       │
   │   var fn  = function() { ... }                              │
   │                                                             │
@@ -865,7 +864,7 @@ public:
 ```
   QQmlEngine::CppOwnership (default for objects WITH a C++ parent):
   ┌──────────────────────────────────────────────────────────────┐
-  │ • C++ destructs the object (via parent hierarchy or manually) │
+  │ • C++ destructs the object (via parent hierarchy or manually)│
   │ • QML may hold a reference but must NOT delete it            │
   │ • Safe to return from C++ to QML if lifetime > QML scope     │
   └──────────────────────────────────────────────────────────────┘
