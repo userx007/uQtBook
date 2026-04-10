@@ -1,4 +1,4 @@
-Now let me create the detailed markdown document:The document covers the full topic across 10 sections with ASCII diagrams throughout:
+# 03. Qt Meta-Object System & MOC
 
 - **MOC build pipeline** — how `moc_*.cpp` is generated and wired into CMake/qmake
 - **Q_OBJECT expansion** — what the macro actually injects into the class (vtable entries, copy protection)
@@ -9,8 +9,6 @@ Now let me create the detailed markdown document:The document covers the full to
 - **Dynamic invocation** — `invokeMethod()`, generic serialise/deserialise using pure introspection
 - **Advanced features** — `Q_GADGET`, `Q_ENUM`/`Q_FLAG`, `Q_CLASSINFO`, template workarounds, and MOC limitations with solutions
 - **Summary table and ASCII overview diagram**
-
-# 03. Qt Meta-Object System & MOC
 
 ## Table of Contents
 

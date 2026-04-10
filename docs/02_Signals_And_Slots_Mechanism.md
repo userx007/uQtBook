@@ -9,7 +9,6 @@
 - **Section 10** — Pitfall table covering 7 common mistakes with symptoms and fixes.
 - **Section 11** — Compact ASCII summary of all core concepts and a quick decision guide for choosing connection types.
 
-
 > **Qt's publish-subscribe system** — the backbone of all inter-object communication in Qt.  
 > Covers: `connect()` syntaxes, connection types, thread affinity, and advanced patterns.
 

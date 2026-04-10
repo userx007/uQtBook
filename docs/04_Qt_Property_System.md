@@ -1,7 +1,5 @@
 # 04. Qt Property System (Q_PROPERTY)
 
-**What's included:**
-
 - **Core syntax** — every `Q_PROPERTY` attribute explained with the formal grammar
 - **READ / WRITE / NOTIFY** — the classic triad with guarded setters and why the guard matters
 - **RESET, CONSTANT, FINAL, DESIGNABLE, STORED** — each with a focused code snippet
