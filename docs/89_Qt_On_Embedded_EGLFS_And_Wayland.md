@@ -6,7 +6,6 @@
 - **Hardware Cursor Optimisation** – DRM cursor plane concept diagram, `drmModeSetCursor`/`drmModeMoveCursor` usage, a Wayland-side `HardwareCursorManager`, and an ASCII performance comparison chart.
 - **Complete example** – a launch-script + `main.cpp` tying the compositor, QML shell, and client apps together.
 
-
 ---
 
 ## Table of Contents
@@ -249,7 +248,7 @@ public:
                                  │  UNIX domain socket
               ┌──────────────────┼──────────────────┐
               │                  │                  │
-   ┌──────────▼──────┐  ┌────────▼────────┐  ┌─────▼───────────┐
+   ┌──────────▼──────┐  ┌────────▼────────┐  ┌──────▼──────────┐
    │  Client App A   │  │  Client App B   │  │  Client App C   │
    │  (Qt/GTK/etc.)  │  │  (Qt/GTK/etc.)  │  │  (Qt/GTK/etc.)  │
    └─────────────────┘  └─────────────────┘  └─────────────────┘

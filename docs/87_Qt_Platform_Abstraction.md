@@ -65,22 +65,22 @@ throughout the library. QPA replaced all of that with a clean plugin interface.
   └──────────────────────────┬─────────────────────────────────┘
                              │  uses
   ┌──────────────────────────▼─────────────────────────────────┐
-  │              Qt GUI / Qt Widgets Module                     │
-  │   QBackingStore  QScreen  QEvent  QOpenGLContext  ...       │
+  │              Qt GUI / Qt Widgets Module                    │
+  │   QBackingStore  QScreen  QEvent  QOpenGLContext  ...      │
   └──────────────────────────┬─────────────────────────────────┘
                              │  calls
   ┌──────────────────────────▼─────────────────────────────────┐
-  │         QPlatformIntegration  (QPA Abstract Interface)      │
-  │  createPlatformWindow()  createPlatformBackingStore()  ...  │
+  │         QPlatformIntegration  (QPA Abstract Interface)     │
+  │  createPlatformWindow()  createPlatformBackingStore()  ... │
   └──────┬─────────┬──────────┬──────────┬──────────┬──────────┘
          │         │          │          │          │
-  ┌──────▼───┐ ┌───▼───┐ ┌───▼────┐ ┌───▼────┐ ┌───▼──────┐
+  ┌──────▼───┐ ┌───▼───┐ ┌────▼───┐ ┌────▼───┐ ┌────▼─────┐
   │  xcb     │ │wayland│ │windows │ │ cocoa  │ │ custom   │
   │ (Linux/  │ │       │ │        │ │(macOS) │ │  (yours) │
   │  X11)    │ │       │ │        │ │        │ │          │
   └──────────┘ └───────┘ └────────┘ └────────┘ └──────────┘
          │         │          │          │
-  ┌──────▼─────────▼──────────▼──────────▼──────────────────┐
+  ┌──────▼─────────▼──────────▼──────────▼───────────────────┐
   │         Native OS: X11 / Wayland / Win32 / Cocoa         │
   └──────────────────────────────────────────────────────────┘
 ```
@@ -166,12 +166,12 @@ All QPA abstractions live in `<qpa/qplatform*.h>` headers. The essential ones ar
 | `QPlatformBackingStore`         | Pixel buffer that gets composited to the screen     |
 | `QPlatformScreen`               | Represents a physical display / monitor             |
 | `QPlatformCursor`               | Mouse cursor shape & position                       |
-| `QPlatformInputContext`          | Input method (IME) bridge                          |
-| `QPlatformOpenGLContext`        | Native OpenGL/EGL context wrapper                  |
-| `QPlatformFontDatabase`         | Font discovery and loading                         |
-| `QPlatformClipboard`            | Copy/paste system clipboard                        |
-| `QPlatformDrag`                 | Drag-and-drop support                              |
-| `QPlatformNativeInterface`      | Escape hatch: expose native handles to user code   |
+| `QPlatformInputContext`         | Input method (IME) bridge                           |
+| `QPlatformOpenGLContext`        | Native OpenGL/EGL context wrapper                   |
+| `QPlatformFontDatabase`         | Font discovery and loading                          |
+| `QPlatformClipboard`            | Copy/paste system clipboard                         |
+| `QPlatformDrag`                 | Drag-and-drop support                               |
+| `QPlatformNativeInterface`      | Escape hatch: expose native handles to user code    |
 
 ### 3.1 QPlatformIntegration — the Root Factory
 
@@ -1412,12 +1412,12 @@ Here is a concise recap of everything covered:
   │                   QPlatformScreen        (display info)          │
   │                   QPlatformOpenGLContext (GL surface)            │
   │                                                                  │
-  │  Selection        -platform <name>  or  QT_QPA_PLATFORM=<name>  │
+  │  Selection        -platform <name>  or  QT_QPA_PLATFORM=<name>   │
   │                   Must be set BEFORE QGuiApplication()           │
   │                                                                  │
-  │  Built-in         xcb      → Linux/X11                          │
-  │  Plugins          wayland  → Linux/Wayland compositor           │
-  │                   windows  → Win32 / Direct2D                   │
+  │  Built-in         xcb      → Linux/X11                           │
+  │  Plugins          wayland  → Linux/Wayland compositor            │
+  │                   windows  → Win32 / Direct2D                    │
   │                   cocoa    → macOS AppKit                        │
   │                   offscreen→ No display, memory rendering        │
   │                   minimal  → No display, no rendering            │

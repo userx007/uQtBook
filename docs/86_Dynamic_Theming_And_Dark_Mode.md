@@ -1,6 +1,5 @@
 # 86. Dynamic Theming & Dark Mode in Qt
 
-
 1. **Architecture overview** — ASCII diagram showing how Widgets, QML Views, and Qt Quick Controls all derive from the central `ThemeSingleton`, which in turn drives `QPalette` and the platform OS dark-mode APIs.
 
 2. **System Palette** — Reading `QPalette` roles/groups, building custom dark and light palettes from scratch, and applying them via `QApplication::setPalette()` with the Fusion style.
