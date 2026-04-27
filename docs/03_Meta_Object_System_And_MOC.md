@@ -42,17 +42,17 @@ The system rests on three pillars:
                   ┌─────────────────────────────────────────────────┐
                   │             Qt Meta-Object System               │
                   │                                                 │
-                  │   ┌──────────┐   generates   ┌──────────────┐  │
-                  │   │  Header  │ ─────────────► │ moc_*.cpp   │  │
-                  │   │  (.h)    │               │  (C++ code)  │  │
-                  │   └──────────┘               └──────┬───────┘  │
+                  │   ┌──────────┐   generates   ┌──────────────┐   │
+                  │   │  Header  │ ─────────────►│ moc_*.cpp    │   │
+                  │   │  (.h)    │               │  (C++ code)  │   │
+                  │   └──────────┘               └──────┬───────┘   │
                   │        │                            │           │
                   │        │ Q_OBJECT                   │ compiled  │
                   │        ▼                            ▼           │
-                  │   ┌──────────┐   linked     ┌──────────────┐  │
-                  │   │  .cpp    │ ────────────► │  Executable  │  │
-                  │   └──────────┘               │ + QMetaObject│  │
-                  │                              └──────────────┘  │
+                  │   ┌──────────┐   linked     ┌──────────────┐    │
+                  │   │  .cpp    │ ────────────►│  Executable  │    │
+                  │   └──────────┘              │ + QMetaObject│    │
+                  │                             └──────────────┘    │
                   └─────────────────────────────────────────────────┘
 ```
 
@@ -82,7 +82,7 @@ namespaces.
   │  MOC   │ ──────────────────────────────┐
   └────────┘                               │
                                            ▼
-  mywidget.cpp ──────────────────► ┌──────────────┐
+  mywidget.cpp ──────────────────► ┌───────────────┐
                                    │  C++ Compiler │
   moc_mywidget.cpp ───────────────►│  (g++/clang)  │
                                    └──────┬────────┘
@@ -517,8 +517,8 @@ internal connection list. No virtual dispatch table is modified — it is a runt
   │  receiver ptr   : &receiver         │
   │  method index   : 2 (process)       │
   │  connection type: AutoConnection    │
-  │  next ──────────────────────────┐  │
-  └─────────────────────────────────┼──┘
+  │  next ──────────────────────────┐   │
+  └─────────────────────────────────┼───┘
                                     ▼
                               nullptr (end of list)
 ```
@@ -828,7 +828,7 @@ the property are automatically re-evaluated.
   QML file:
     Text { text: person.displayName }   ← binding expression
 
-                 ┌────────────────────────────────┐
+                 ┌─────────────────────────────────┐
                  │   QML binding engine            │
                  │                                 │
                  │  Evaluates: person.displayName  │
@@ -841,7 +841,7 @@ the property are automatically re-evaluated.
                  │       ▼                         │
                  │  person::nameChanged ───────────┼──► re-evaluate binding
                  │  person::ageChanged  ───────────┼──► re-evaluate binding
-                 └────────────────────────────────┘
+                 └─────────────────────────────────┘
 ```
 
 ```qml
@@ -1156,22 +1156,22 @@ void classInfoDemo()
   ┌──────────────────────────────────────────────────────────────┐
   │              Common MOC Limitations                          │
   │                                                              │
-  │  ✗  Q_OBJECT inside function bodies → linker errors         │
+  │  -  Q_OBJECT inside function bodies → linker errors          │
   │     Workaround: Move class to header or separate .cpp        │
   │                                                              │
-  │  ✗  Templates with Q_OBJECT                                  │
+  │  -  Templates with Q_OBJECT                                  │
   │     Workaround: Use Q_GADGET (no signals/slots needed)       │
   │              or explicitly instantiate & use Q_OBJECT macro  │
-  │              via a non-template wrapper                       │
+  │              via a non-template wrapper                      │
   │                                                              │
-  │  ✗  Multiple inheritance with two QObject bases              │
+  │  -  Multiple inheritance with two QObject bases              │
   │     (Qt prohibits diamond QObject inheritance)               │
   │     Workaround: Use interfaces (pure virtual non-QObject)    │
   │                                                              │
-  │  ✗  Q_OBJECT in anonymous namespaces                         │
+  │  -  Q_OBJECT in anonymous namespaces                         │
   │     Workaround: Use named namespace                          │
   │                                                              │
-  │  ✗  Preprocessor conditionals around signal/slot declarations│
+  │  -  Preprocessor conditionals around signal/slot declarations│
   │     (MOC doesn't fully evaluate #if blocks)                  │
   │     Workaround: Keep signal/slot decls unconditional         │
   └──────────────────────────────────────────────────────────────┘
@@ -1208,37 +1208,37 @@ public:
 
 ```
   ┌────────────────────────────────────────────────────────────────┐
-  │           Qt Meta-Object System — At a Glance                 │
+  │           Qt Meta-Object System — At a Glance                  │
   │                                                                │
-  │  COMPILE TIME                     RUNTIME                     │
-  │  ─────────────────────────────    ──────────────────────────  │
+  │  COMPILE TIME                     RUNTIME                      │
+  │  ─────────────────────────────    ──────────────────────────   │
   │                                                                │
-  │  Your .h with Q_OBJECT            QMetaObject (static data)   │
+  │  Your .h with Q_OBJECT            QMetaObject (static data)    │
   │         │                                │                     │
   │         ▼                                ▼                     │
-  │  MOC reads annotations     ┌─── introspection ─────────────┐  │
+  │  MOC reads annotations     ┌─── introspection ──────────────┐  │
   │         │                  │    className()                 │  │
   │         ▼                  │    method(i), property(i)      │  │
   │  moc_*.cpp generated       │    enumerator(i)               │  │
-  │    • string table          └───────────────────────────────┘  │
+  │    • string table          └────────────────────────────────┘  │
   │    • integer data array                                        │
-  │    • staticMetaObject      ┌─── signals/slots ─────────────┐  │
+  │    • staticMetaObject      ┌─── signals/slots ──────────────┐  │
   │    • signal bodies         │    connect() stores records    │  │
   │    • qt_metacall()         │    emit calls activate()       │  │
   │    • qt_metacast()         │    direct or queued dispatch   │  │
-  │         │                  └───────────────────────────────┘  │
+  │         │                  └────────────────────────────────┘  │
   │         ▼                                                      │
-  │  Compiled + linked         ┌─── properties ────────────────┐  │
+  │  Compiled + linked         ┌─── properties ─────────────────┐  │
   │  into your binary          │    Q_PROPERTY → read/write     │  │
   │                            │    QML binding via NOTIFY      │  │
   │                            │    dynamic setProperty()       │  │
-  │                            └───────────────────────────────┘  │
+  │                            └────────────────────────────────┘  │
   │                                                                │
-  │                            ┌─── reflection ────────────────┐  │
+  │                            ┌─── reflection ─────────────────┐  │
   │                            │    invokeMethod() by name      │  │
   │                            │    serialize/deserialize       │  │
   │                            │    plugin/scripting systems    │  │
-  │                            └───────────────────────────────┘  │
+  │                            └────────────────────────────────┘  │
   └────────────────────────────────────────────────────────────────┘
 ```
 
