@@ -62,3 +62,82 @@ cmake --build build --config Release
    - `connect(src, &Src::sig, dst, [](){ ... })` — lambda, great for short callbacks
    - Old-style `SIGNAL()`/`SLOT()` macros still work but give no compile-time checking
 6. One signal can connect to **many** slots; many signals can connect to **one** slot.
+
+
+---
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        CMakeLists.txt                               │
+│   CMAKE_AUTOMOC ON · find_package(Qt6 Widgets) · qt_add_executable  │
+└───────────────────────────────┬─────────────────────────────────────┘
+                                │ runs moc (generates signal bodies)
+                                ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                           main.cpp                                  │
+│                  QApplication  ·  app.exec()                        │
+└───────────────────────────────┬─────────────────────────────────────┘
+                                │ creates
+                                ▼
+          ┌─────────────────────────────────────────────────────┐
+          │                   MainWindow                        │
+          │            (QMainWindow subclass)                   │
+          │                                                     │
+          │  slots:  onValueChanged(int)                        │
+          │          onLimitReached()                           │
+          │                                                     │
+          │  widgets: QLabel · QPushButton x3                   │
+          └──────────────────────┬──────────────────────────────┘
+                                 │ owns (parent = this)
+                                 ▼
+          ┌─────────────────────────────────────────────────────┐
+          │                    Counter                          │
+          │               (QObject subclass)                    │
+          │                                                     │
+          │  signals:  valueChanged(int)                        │
+          │            limitReached()                           │
+          │                                                     │
+          │  slots:    increment()  decrement()  reset()        │
+          └─────────────────────────────────────────────────────┘
+
+
+  QObject::connect() calls established in MainWindow constructor
+  ─────────────────────────────────────────────────────────────
+
+  user clicks button
+       │
+       ▼
+  QPushButton::clicked ──────────────────────────► Counter::increment()
+  QPushButton::clicked ──────────────────────────► Counter::decrement()
+  QPushButton::clicked ──────────────────────────► Counter::reset()
+
+  counter state changes
+       │
+       ▼
+  Counter::valueChanged(int) ────────────────────► MainWindow::onValueChanged(int)
+  Counter::limitReached()    ────────────────────► MainWindow::onLimitReached()
+
+  ─────────────────────────────────────────────────────────────
+  ── solid ──►   ownership / creates
+  ── ──────►     signal → slot  (runtime connect())
+```
+
+Data flow in plain terms:
+
+```
+  [ Button click ]
+        │
+        │  signal (clicked)
+        ▼
+  [ Counter ]  ← pure logic, no GUI
+        │
+        │  signal (valueChanged / limitReached)
+        ▼
+  [ MainWindow ]  ← pure display, no logic
+        │
+        │  updates
+        ▼
+  [ QLabel on screen ]
+```
+
+The key insight is the **direction reversal**: input travels *into* Counter, feedback travels *back out* to the UI — Counter never touches any widget directly.
