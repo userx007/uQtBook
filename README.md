@@ -370,4 +370,10 @@ Structuring large Qt/QML codebases: feature-based module layout, CMake component
 
 ---
 
+## Miscelaneous
+
+[101. **Qt Smart Pointers**](docs/101_Qt_Smart_Pointers.md)<br>
+[102. **Qt6 Smart Pointers Reference**](docs/102_Qt6_Smart_Pointers_Reference.md)<br>
+[103. **Qt6 Concurrency Reference**](docs/103_Qt6_Concurrency_Reference.md)<br>
+
 *Generated for senior Qt/QML engineers — each linked `.md` file contains deep-dive explanations, pitfalls, and C++/QML code examples.*

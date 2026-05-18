@@ -31,9 +31,10 @@ MainWindow::MainWindow(QWidget *parent)
     // that the labels or buttons are clipped.
     setMinimumSize(320, 220);
 
-    // Separate construction from wiring: buildUi() creates widgets,
-    // connectSignals() links them.  Keeping these apart makes both easier
-    // to read and modify independently.
+    // Separate construction from wiring:
+    // - buildUi() creates widgets,
+    // - connectSignals() links them.
+    // Keeping these apart makes both easier to read and modify independently.
     buildUi();
     connectSignals();
 
