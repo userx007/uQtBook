@@ -376,6 +376,7 @@ Structuring large Qt/QML codebases: feature-based module layout, CMake component
 [102. **Qt6 Smart Pointers Reference**](docs/102_Qt6_Smart_Pointers_Reference.md)<br>
 [103. **Qt6 Concurrency Reference**](docs/103_Qt6_Concurrency_Reference.md)<br>
 [104. **Qt DataStructures Performance**](docs/104_Qt_DataStructures_Performance.md)<br>
+[105. **Building custom controls in Qt6 QML**](docs/105_Qt6_Custom_Controls_Guide.md)<br>
 
 
 *Generated for senior Qt/QML engineers — each linked `.md` file contains deep-dive explanations, pitfalls, and C++/QML code examples.*
