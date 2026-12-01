@@ -25,7 +25,7 @@
 6. [Decision Guide: Which System to Use?](#decision-guide-which-system-to-use)
 7. [Performance Considerations](#performance-considerations)
 8. [Combining Systems Without Conflicts](#combining-systems-without-conflicts)
-9. [C++ Integration](#cpp-integration)
+9. [C++ Integration](#c-integration)
 10. [Common Mistakes & Anti-Patterns](#common-mistakes--anti-patterns)
 11. [Summary](#summary)
 

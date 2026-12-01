@@ -265,7 +265,7 @@ Qt 6 introduced a **reactive binding engine** built on `QProperty<T>` and
 automatically propagates to every binding that reads it — without explicit signal/slot
 wiring.
 
-### QProperty<T> — the storage type
+### `QProperty<T>` — the storage type
 
 ```cpp
 // sensor.h  (Qt 6)
@@ -330,7 +330,7 @@ int main()
 }
 ```
 
-### QBindable<T> — the consumer-side API
+### `QBindable<T>` — the consumer-side API
 
 ```cpp
 // Display class that binds to any QBindable<double>

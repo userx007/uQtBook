@@ -1,19 +1,10 @@
 # 49. QML Behaviour & SmoothedAnimation
 
-- **Section 1** — `Behavior on {}` syntax, how it intercepts property changes, enabling/disabling at runtime, and use with colors
-- **Section 2** — `SmoothedAnimation`: velocity model, `reversingMode` enum (Eased / Immediate / Sync), and a live-tracking follower demo
-- **Section 3** — `SpringAnimation`: the spring/damping/mass physics model with oscillation diagrams and a `modulus` rotation example
-- **Section 4** — Side-by-side comparison table and a combined demo showing both types simultaneously
-- **Section 5** — Conflict resolution: how explicit animations, `Transition`s, and `SequentialAnimation` suspend and resume a `Behavior`, with code patterns to disable `Behavior` selectively
-- **Section 6** — Advanced patterns: anchors, avoiding binding loops, multi-property coordination, and a performance tips table
-- **Summary** — Priority hierarchy diagram and a decision flowchart for choosing the right animation type
-
----
 
 ## Table of Contents
 
 1. [Introduction](#introduction)
-2. [Behavior on {} — Implicit Property Transitions](#1-behavior-on----implicit-property-transitions)
+2. [Behavior on {} — Implicit Property Transitions](#1-behavior-on---implicit-property-transitions)
 3. [SmoothedAnimation — Velocity-Based Smoothing](#2-smoothedanimation--velocity-based-smoothing)
 4. [SpringAnimation — Physics-Based Motion](#3-springanimation--physics-based-motion)
 5. [SmoothedAnimation vs. SpringAnimation — Comparison](#4-smoothedanimation-vs-springanimation--comparison)

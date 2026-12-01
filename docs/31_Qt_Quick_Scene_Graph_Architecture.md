@@ -1,19 +1,3 @@
-Now I'll create the detailed markdown document on Qt Quick Scene Graph Architecture.The document covers the full topic across 10 sections with ASCII diagrams and working C++ code throughout:
-
-**Structure of the document:**
-
-- **Two-Thread Model** — ASCII diagram showing GUI thread vs. render thread with the sync point between them
-- **Two Separate Trees** — side-by-side ASCII map of the QML object tree and the SG node tree, showing how they mirror each other
-- **Node Type Hierarchy** — ASCII tree of all `QSGNode` subclasses and what they own
-- **Sync Phase Timeline** — ASCII timing diagram of how the frame pipeline interleaves both threads
-- **Thread Safety Rules** — a race condition diagram and a clear table of what is allowed where and when
-- **Custom Item in C++** — complete `ColorItem` example: header, implementation, and QML usage, demonstrating the full `updatePaintNode()` lifecycle
-- **Geometry & Material Nodes** — per-vertex colour triangle and a texture material example
-- **updatePaintNode() Contract** — box diagram summarising what the function must and must not do
-- **Render Loop Variants** — table comparing `threaded`, `basic`, and `windows` loops, with env-var overrides
-- **Practical Patterns & Pitfalls** — six annotated code snippets covering the most common mistakes (forgetting `ItemHasContents`, leaking nodes, touching nodes from timers/signals, emitting signals from the render thread)
-- **Summary** — a final ASCII box with all key rules and a custom-item checklist
-
 # 31. Qt Quick Scene Graph Architecture
 
 > **Topics covered:** The render thread, scene graph node tree vs. QML object tree,

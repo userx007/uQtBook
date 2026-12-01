@@ -10,13 +10,13 @@
 
 ## Table of Contents
 
-1. [Introduction](#introduction)
-2. [EGLFS – Single-App Framebuffer](#eglfs)
-3. [Qt Wayland Compositor](#qt-wayland-compositor)
-4. [XDG Shell Protocol](#xdg-shell-protocol)
-5. [Hardware Cursor Optimisation](#hardware-cursor-optimisation)
-6. [Putting It All Together – A Complete Example](#putting-it-all-together)
-7. [Summary](#summary)
+1. [Introduction](#1-introduction)
+2. [EGLFS – Single-App Framebuffer](#2-eglfs--single-app-framebuffer)
+3. [Qt Wayland Compositor](#3-qt-wayland-compositor)
+4. [XDG Shell Protocol](#4-xdg-shell-protocol)
+5. [Hardware Cursor Optimisation](#5-hardware-cursor-optimisation)
+6. [Putting It All Together – A Complete Example](#6-putting-it-all-together--a-complete-example)
+7. [Summary](#7-summary)
 
 ---
 

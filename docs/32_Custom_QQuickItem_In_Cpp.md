@@ -17,7 +17,7 @@
 
 1. [Introduction](#introduction)
 2. [Architecture Overview](#architecture-overview)
-3. [Subclassing QQuickItem](#subclassing-qqquickitem)
+3. [Subclassing QQuickItem](#subclassing-qquickitem)
 4. [The Scene Graph and updatePaintNode()](#the-scene-graph-and-updatepaintnode)
 5. [QSGGeometryNode](#qsggeometrynode)
 6. [QSGFlatColorMaterial](#qsgflatcolormaterial)

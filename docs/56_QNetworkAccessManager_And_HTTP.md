@@ -1,18 +1,3 @@
-Now let me create the detailed markdown document:Here's a breakdown of what's covered in the document:
-
-**Structure (10 sections):**
-
-1. **Overview** — QNAM design philosophy: asynchronous, single-instance, extensible
-2. **Architecture** — ASCII diagram showing the full request/reply flow from app code through the network layer to `QNetworkReply`
-3. **Basic GET Request** — Full `NetworkManager` class with header setup, redirect detection, and proper `deleteLater()` usage
-4. **POST Request** — Both JSON body and URL-encoded form data variants, with a shared reply handler
-5. **QNetworkReply Signals** — Signal flow ASCII diagram + a `ReplyWatcher` class covering every relevant signal (`readyRead`, `downloadProgress`, `uploadProgress`, `sslErrors`, `finished`, `errorOccurred`)
-6. **SSL/TLS Configuration** — Certificate pinning, mutual TLS, SSL error handling, and a TLS handshake diagram
-7. **Cookie Jars** — A full `PersistentCookieJar` subclass with save/load to disk, plus a cookie flow diagram
-8. **QML Integration** — Complete `RestModel` with `Q_PROPERTY`, `Q_INVOKABLE`, QML binding example, and a C++/QML architecture diagram
-9. **Error Handling & Timeouts** — `TimeoutRequest` wrapper, error code reference table, and exponential backoff retry manager
-10. **Summary** — ASCII reference table of all topics + a best practices checklist
-
 # 56. QNetworkAccessManager & HTTP
 
 > **Qt Topic Series — Document 56**

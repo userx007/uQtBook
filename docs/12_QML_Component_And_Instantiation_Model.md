@@ -17,7 +17,7 @@
 2. [Component{}](#1-component)
 3. [Loader{}](#2-loader)
 4. [Dynamic Creation via Qt.createComponent() / createObject()](#3-dynamic-creation)
-5. [Lazy-Loading Patterns for Large UIs](#4-lazy-loading-patterns)
+5. [Lazy-Loading Patterns for Large UIs](#4-lazy-loading-patterns-for-large-uis)
 6. [C++ Integration & Backend Control](#5-c-integration--backend-control)
 7. [Summary](#summary)
 
@@ -97,8 +97,8 @@ file embedded directly inside another file.
 | `status` | `Component.Null`, `Component.Loading`, `Component.Ready`, `Component.Error` |
 | `progress` | Loading progress 0.0 – 1.0 (async) |
 | `statusChanged` | Fires on status transitions |
-| `completed` | Signal emitted when the component becomes `Ready` |
-| `destruction` | Signal emitted before the component is destroyed |
+| `Component.onCompleted` | Attached signal: emitted on an *object* once it has been fully created (not when the Component itself becomes `Ready`) |
+| `Component.onDestruction` | Attached signal: emitted on an *object* just before it is destroyed |
 
 ### Basic QML Usage
 
@@ -154,8 +154,9 @@ Window {
             labelColor: Qt.rgba(0.8, 0.3, 0.1, 1.0),
             x: 10, y: 10
         });
-        // item.parent must be set or it floats detached
-        item.parent = parent;
+        // item.parent must be set or it floats detached (a Window has no
+        // `parent` Item; use its contentItem)
+        item.parent = contentItem;
     }
 }
 ```
@@ -171,7 +172,7 @@ Window {
                               parse error                              destroy() called
                                   │                                           │
                               [Error]                                    [Destroyed]
-                         (status == Error,                        (destruction signal fires,
+                         (status == Error,                        (Component.onDestruction fires,
                           errorString() set)                       QObject deleted)
 ```
 
@@ -268,6 +269,7 @@ demand.
 ```qml
 // PageSwitcher.qml
 import QtQuick 2.15
+import QtQuick.Controls 2.15
 
 Item {
     width: 480; height: 320
@@ -423,6 +425,7 @@ Item {
         id: bubbleComp
 
         Rectangle {
+            id: bubble
             property int bubbleId: 0
             width: 60; height: 60; radius: 30
             color: Qt.hsla(Math.random(), 0.7, 0.55, 0.9)
@@ -436,7 +439,7 @@ Item {
             // Self-destruct after 3 seconds
             Timer {
                 interval: 3000; running: true; repeat: false
-                onTriggered: parent.destroy()
+                onTriggered: bubble.destroy()
             }
         }
     }
@@ -444,7 +447,7 @@ Item {
     // ── Spawn button ────────────────────────────────────────────────────
     MouseArea {
         anchors.fill: parent
-        onClicked: spawnBubble(mouse.x, mouse.y)
+        onClicked: (mouse) => spawnBubble(mouse.x, mouse.y)
     }
 
     function spawnBubble(px, py) {
@@ -532,8 +535,10 @@ function spawnLargeTree() {
 ### Destroying Dynamic Objects
 
 ```qml
-// CORRECT — always call destroy() on dynamically created objects
-//           Never just set parent to null; that leaks the QObject.
+// Call destroy() to delete a dynamically created object deterministically.
+// Objects created with a parent are also deleted with that parent; objects
+// created without one are owned by the JS engine and collected by the GC only
+// once no references remain. Setting parent = null does NOT delete anything.
 
 var obj = comp.createObject(root);
 
@@ -608,7 +613,9 @@ ApplicationWindow {
             anchors.fill: parent
             source: modelData
             // ── Key trick: become active on first visit, stay active ────
-            active: selectedTab >= index   // activates in order as user navigates
+            property bool visited: false
+            active: visited || selectedTab === index   // once visited, stays active
+            onActiveChanged: if (active) visited = true
             visible: selectedTab === index // hide, but don't destroy, visited tabs
             asynchronous: true
         }
@@ -900,8 +907,10 @@ int main(int argc, char *argv[])
 // Embed a QML component into a C++ widget hierarchy
 #include <QQmlEngine>
 #include <QQmlComponent>
+#include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QDebug>
 
 void embedQmlPanel(QQmlEngine &engine, QQuickItem *parentItem)
 {
@@ -933,7 +942,7 @@ void embedQmlPanel(QQmlEngine &engine, QQuickItem *parentItem)
     item->setHeight(parentItem->height());
 
     // ── Monitor property changes ───────────────────────────────────────
-    QObject::connect(item, SIGNAL(statusTextChanged()),
+    QObject::connect(item, SIGNAL(statusTextChanged()), item,
                      [item]() {
                          qDebug() << "statusText changed to"
                                   << item->property("statusText").toString();
@@ -958,6 +967,7 @@ class AppController : public QObject
                                NOTIFY currentPageChanged)
 public:
     int currentPage() const { return m_page; }
+    void setCurrentPage(int page) { navigateTo(page); }
 
     Q_INVOKABLE void navigateTo(int page) {
         if (m_page != page) {
@@ -1030,11 +1040,12 @@ true` and `Component.Asynchronous` spread parsing and construction across event
 loop ticks, preventing frame drops during navigation. Always wire `onLoaded` or
 `statusChanged` accordingly.
 
-**4. Match creation with destruction.** Every call to `createObject()` must
-eventually be paired with `obj.destroy()` (or a parented lifetime). Orphaned
-dynamic objects — ones whose JS reference is lost but which have no C++ parent
-— *will* leak memory. Keep them in a managed list or parent them to a scoped
-owner.
+**4. Match creation with destruction.** Every call to `createObject()` should
+eventually be paired with `obj.destroy()` (or a parented lifetime). Objects
+created with a parent live as long as that parent (so they accumulate if the
+parent is long-lived); objects created without one are owned by the JS engine
+and are only collected once all references are gone. Keep them in a managed
+list or parent them to a scoped owner, and destroy them explicitly.
 
 **5. incubateObject() for large subtrees.** When a subtree contains hundreds of
 sub-items (dashboards, data grids), prefer `incubateObject()` over

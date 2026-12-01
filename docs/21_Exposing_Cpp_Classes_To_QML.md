@@ -1,19 +1,5 @@
 # 21. Exposing C++ Classes to QML (`QML_ELEMENT`)
 
-- **Architecture diagram** — how the C++/QML bridge layers together at compile, link, and runtime
-- **Old vs. New approach** — `qmlRegisterType()` vs. the macro workflow, with a clear explanation of why the old way is discouraged
-- **`QML_ELEMENT`** — basic registration with a `Counter` class, plus a diagram of what moc generates internally
-- **`QML_NAMED_ELEMENT`** — name mapping diagram and use cases for decoupling C++ naming from QML naming
-- **`QML_UNCREATABLE`** — both use cases (enum namespaces and abstract bases), with a comparison table
-- **`qt_add_qml_module`** — all key parameters, generated build artefacts, and a multi-module project layout
-- **Properties, signals, invokables** — `Q_PROPERTY` flags (`FINAL`, `REQUIRED`, `CONSTANT`), binding flow diagram
-- **Enums** — `Q_ENUM` registration and access path diagram
-- **Singletons** — `QML_SINGLETON` with factory function, lifecycle diagram
-- **Complete working example** — a full task manager app with all concepts combined
-- **Common pitfalls** — 6 concrete before/after anti-patterns
-- **Summary** — quick reference tables and the full 3-step workflow recap
-
-
 > **Qt Topic Series — Chapter 21**
 > Covers: `QML_ELEMENT`, `QML_NAMED_ELEMENT`, `QML_UNCREATABLE`, and the CMake
 > `qt_add_qml_module` workflow to register types without `qmlRegisterType()`.
@@ -115,7 +101,7 @@ The bridge works in three layers:
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
 
-    // Must call this BEFORE engine creation
+    // Must be called before any QML that uses these types is loaded
     qmlRegisterType<Counter>("MyApp.Controls", 1, 0, "Counter");
     qmlRegisterType<ColorModel>("MyApp.Models", 1, 0, "ColorModel");
     qmlRegisterUncreatableType<Status>(
@@ -241,8 +227,8 @@ void Counter::reset() {
 
 ```qml
 // Main.qml
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 import MyApp.Controls 1.0   // ← URI from qt_add_qml_module
 
 ApplicationWindow {
@@ -284,14 +270,12 @@ ApplicationWindow {
   ┌─────────────────────────────────────────────┐
   │  QML_ELEMENT expands to:                    │
   │                                             │
-  │  QT_MOC_COMPAT_PROPERTY(                   │
-  │    __qmljs_type_Counter,                    │
-  │    Counter,                                 │
-  │    ...                                      │
-  │  )                                          │
+  │  Q_CLASSINFO("QML.Element", "auto")         │
+  │  (plus a helper typedef/friend used by      │
+  │   the registration code)                    │
   │                                             │
-  │  moc generates registration metadata       │
-  │  in moc_counter.cpp                        │
+  │  moc records this class info in the         │
+  │  class's meta-object (moc_counter.cpp)      │
   └─────────────────────────────────────────────┘
               │
               ▼
@@ -514,8 +498,7 @@ target_link_libraries(sensorapp PRIVATE Qt6::Quick)
   │  └── qmldir                             (embedded as resource) │
   │      ├── module MyApp.Controls                                 │
   │      ├── typeinfo sensorapp.qmltypes                           │
-  │      ├── Counter 1.0 Counter.qml  (or C++ backed)             │
-  │      └── TemperatureSensor 1.0 ...                             │
+  │      └── ... (entries for the module's .qml files)             │
   └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -539,9 +522,9 @@ qt_add_qml_module(
     RESOURCES                   # Non-QML assets bundled with the module
         images/logo.png
 
-    NO_PLUGIN                   # Don't generate a plugin (for statically linked)
-    STATIC                      # Force static plugin
-    DESIGNER_SUPPORTED          # Mark module as Qt Designer compatible
+    NO_PLUGIN                   # Don't generate a QML plugin for the module
+    STATIC                      # Build the backing target as a static library
+    DESIGNER_SUPPORTED          # Mark module as supported by Qt Quick Designer
 )
 ```
 
@@ -598,8 +581,8 @@ class PersonModel : public QObject {
                FINAL)
 
     // CONSTANT property (never changes, no NOTIFY needed)
-    Q_PROPERTY(QString id
-               READ  id
+    Q_PROPERTY(QString uuid
+               READ  uuid
                CONSTANT)
 
     // REQUIRED property (must be set in QML, no default)
@@ -614,7 +597,7 @@ public:
 
     QString name()  const { return m_name; }
     int     age()   const { return m_age;  }
-    QString id()    const { return m_id;   }
+    QString uuid()  const { return m_uuid; }
     QString email() const { return m_email; }
 
     void setName(const QString &name);
@@ -637,7 +620,7 @@ signals:
 private:
     QString m_name;
     int     m_age   = 0;
-    QString m_id;
+    QString m_uuid;
     QString m_email;
 };
 ```
@@ -649,7 +632,7 @@ private:
 
 PersonModel::PersonModel(QObject *parent)
     : QObject(parent)
-    , m_id(QUuid::createUuid().toString(QUuid::WithoutBraces))
+    , m_uuid(QUuid::createUuid().toString(QUuid::WithoutBraces))
 {}
 
 void PersonModel::setName(const QString &name) {
@@ -677,25 +660,30 @@ void PersonModel::incrementAge() {
 
 ```qml
 // PersonCard.qml
-import QtQuick 2.15
+import QtQuick
+import QtQuick.Controls
 import MyApp.Models 1.0
 
-PersonModel {
-    id: person
-    name: "Alice"
-    email: "alice@example.com"   // REQUIRED — must be set
+Item {
+    // PersonModel is a QObject, not an Item: it is declared as a child
+    // object of a visual root, not used as the root of a visual tree.
+    PersonModel {
+        id: person
+        name: "Alice"
+        email: "alice@example.com"   // REQUIRED — must be set
 
-    onBirthdayCelebrated: (newAge) => {
-        console.log("Happy birthday! Now", newAge, "years old.")
+        onBirthdayCelebrated: (newAge) => {
+            console.log("Happy birthday! Now", newAge, "years old.")
+        }
     }
-}
 
-Column {
-    Text { text: person.greet("QML World") }
-    Text { text: "ID: " + person.id }
-    Button {
-        text: "Have Birthday"
-        onClicked: person.incrementAge()
+    Column {
+        Text { text: person.greet("QML World") }
+        Text { text: "UUID: " + person.uuid }
+        Button {
+            text: "Have Birthday"
+            onClicked: person.incrementAge()
+        }
     }
 }
 ```
@@ -784,11 +772,11 @@ TrafficLight::State TrafficLight::nextState() const {
 
 ```qml
 // TrafficLightView.qml
-import QtQuick 2.15
+import QtQuick
 import MyApp.Controls 1.0
 
-TrafficLight {
-    id: light
+Item {
+    TrafficLight { id: light }
 
     Rectangle {
         width:  60; height: 60; radius: 30
@@ -834,6 +822,7 @@ locator.
 #pragma once
 #include <QObject>
 #include <QString>
+#include <QQmlEngine>   // QQmlEngine / QJSEngine for create()
 #include <QtQml/qqmlregistration.h>
 
 class AppSettings : public QObject {
@@ -923,10 +912,10 @@ Switch {
   Application Start
        │
        ▼
-  QML engine imports "MyApp.Controls"
+  QML code first uses the AppSettings singleton
        │
        ▼
-  Engine calls AppSettings::create(engine, jsEngine)  ← once only
+  Engine calls AppSettings::create(engine, jsEngine)  ← once per engine
        │
        ▼
   Single AppSettings* instance lives for app lifetime
@@ -1056,6 +1045,7 @@ void TaskItem::start()    { setStatus(AppConstants::InProgress); }
 #include <QObject>
 #include <QList>
 #include <QString>
+#include <QQmlEngine>
 #include <QtQml/qqmlregistration.h>
 #include "taskitem.h"
 
@@ -1130,13 +1120,12 @@ int main(int argc, char *argv[]) {
 
     QQmlApplicationEngine engine;
 
-    const QUrl url(u"qrc:/taskapp/Main.qml"_qs);
-    QObject::connect(&engine, &QQmlApplicationEngine::objectCreated,
-                     &app, [url](QObject *obj, const QUrl &objUrl) {
-        if (!obj && url == objUrl) QCoreApplication::exit(-1);
-    }, Qt::QueuedConnection);
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
+                     &app, []() { QCoreApplication::exit(-1); },
+                     Qt::QueuedConnection);
 
-    engine.load(url);
+    // Qt 6.5+: load Main.qml from the module registered by qt_add_qml_module
+    engine.loadFromModule("MyApp.Tasks", "Main");
     return app.exec();
 }
 ```
@@ -1150,9 +1139,9 @@ project(taskapp VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.2 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick)
 
-qt_standard_project_setup(REQUIRES 6.2)
+qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(taskapp
     main.cpp
@@ -1175,9 +1164,9 @@ target_link_libraries(taskapp PRIVATE Qt6::Quick)
 ### `Main.qml`
 
 ```qml
-import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
 import MyApp.Tasks 1.0
 
 ApplicationWindow {
@@ -1193,7 +1182,9 @@ ApplicationWindow {
 
     ListView {
         anchors.fill: parent
-        model: TaskManager.allTasks()
+        // allTasks() is a plain call (no change notification), so read
+        // taskCount to make the binding re-evaluate when tasks are added.
+        model: { TaskManager.taskCount; return TaskManager.allTasks() }
 
         delegate: ItemDelegate {
             required property var modelData
@@ -1305,7 +1296,7 @@ enum Color { Red, Green, Blue };
 Q_ENUM(Color)
 ```
 
-### 5. `NOTIFY` Missing on Bindable Properties
+### 5. `NOTIFY` Missing on Properties
 
 ```cpp
 // ❌ WRONG — QML bindings on 'value' will never update
@@ -1319,7 +1310,7 @@ Q_PROPERTY(int value READ value WRITE setValue NOTIFY valueChanged)
 ### 6. QML_SINGLETON Without Factory When Using Custom Init
 
 ```cpp
-// ❌ WRONG — QML engine cannot construct the private-ctor singleton
+// ❌ WRONG — the generated registration code cannot construct the private-ctor singleton
 class Settings : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -1406,7 +1397,7 @@ By following the `QML_ELEMENT` + `qt_add_qml_module` pattern you get, for free:
   Expose enums or act as abstract base              QML_UNCREATABLE
   Provide one shared service/settings object        QML_SINGLETON
   Register multiple types in one module             qt_add_qml_module
-  Support Qt Designer drag-and-drop                 DESIGNER_SUPPORTED
+  Support Qt Quick Designer / Design Studio         DESIGNER_SUPPORTED
 ```
 
 ---

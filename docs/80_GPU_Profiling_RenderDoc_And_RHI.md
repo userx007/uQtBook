@@ -32,7 +32,7 @@
    - [Monitoring Memory and Draw Calls](#monitoring-memory-and-draw-calls)
 6. [Combining RenderDoc and RHI Stats](#combining-renderdoc-and-rhi-stats)
 7. [Practical Profiling Workflow](#practical-profiling-workflow)
-8. [Advanced: Custom Timing with QElapsedTimer and GPU Timestamps](#advanced-custom-timing)
+8. [Advanced: Custom Timing with QElapsedTimer and GPU Timestamps](#advanced-custom-timing-with-qelapsedtimer-and-gpu-timestamps)
 9. [Summary](#summary)
 
 ---

@@ -91,7 +91,7 @@ $HOME/.config/QtProject/qtcreator/debugger/   (user overrides)
 | `QMap<K,V>`       | `{d = 0x...}`                       | `{"key1": 10, "key2": 20}`           |
 | `QHash<K,V>`      | `{d = 0x...}`                       | `{42: "hello", 7: "world"}`          |
 | `QVariant`        | `{d = {type=10, ...}}`              | `QVariant(int, 42)`                  |
-| `QRect`           | `{x1=10, y1=20, x2=109, y2=119}`    | `10,20 99x99`                        |
+| `QRect`           | `{x1=10, y1=20, x2=109, y2=119}`    | `100x100+10+20`                      |
 | `QDateTime`       | `{d = 0x...}`                       | `2024-06-15 14:30:00`                |
 | `QUrl`            | `{d = 0x...}`                       | `"https://qt.io"`                    |
 
@@ -101,7 +101,7 @@ $HOME/.config/QtProject/qtcreator/debugger/   (user overrides)
 
 ### Basic Debug Build Configuration (CMakeLists.txt)
 
-```cpp
+```cmake
 cmake_minimum_required(VERSION 3.16)
 project(MyQtApp VERSION 1.0)
 
@@ -174,6 +174,7 @@ private:
 ```cpp
 // datamodel.cpp
 #include "datamodel.h"
+#include <QDateTime>
 #include <QDebug>
 
 DataModel::DataModel(QObject *parent)
@@ -268,7 +269,7 @@ scripts or use the built-in `dumper` framework. The simplest path is writing a
 def qdump__Person(d, value):
     """Pretty-printer for the Person struct."""
     name  = d.formattedValue(value["name"])   # uses QString printer internally
-    age   = int(value["age"])
+    age   = value["age"].integer()
     email = d.formattedValue(value["email"])
 
     # Display a compact summary in the Value column
@@ -286,7 +287,8 @@ def qdump__Person(d, value):
 ### Registering the Dumper File
 
 In Qt Creator go to:  
-**Tools → Options → Debugger → Locals & Expressions → Extra Debugging Helpers**  
+**Edit → Preferences → Debugger → Locals & Expressions → Extra Debugging Helpers**  
+(on macOS: **Qt Creator → Preferences**)  
 and add the path to `my_dumpers.py`.
 
 Result in the IDE:
@@ -314,7 +316,7 @@ Click the arrow:
 
 The QML Profiler captures events from the Qt Quick runtime and groups them into
 categories on a microsecond-resolution timeline. Enable it by running your app via
-**Analyze → QML Profiler** or pressing **Ctrl+F2** in the Analyze mode.
+**Analyze → QML Profiler** and clicking the **Start QML Profiler** button (Analyze mode).
 
 ### Timeline Overview
 
@@ -347,7 +349,7 @@ wide bars indicate work that may push frame times past the 16.67 ms (60 fps) bud
 | **Signal Handlers**   | `onXxx:` handler execution                          |
 | **Creating**          | QML component instantiation                         |
 | **Compiling**         | QML file compilation to bytecode                    |
-| **Rendering**         | Scene graph sync + paint (CPU side)                 |
+| **Rendering**         | Scene graph sync + render (shown as *Painting* / *Scene Graph* in Qt Creator) |
 | **Pixmap cache**      | Image load/decode/cache activity                    |
 | **Memory**            | Heap allocation samples                             |
 
@@ -363,8 +365,8 @@ bindings (binding chains) are a common performance problem.
 
 ```qml
 // BadBindings.qml
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 
 Rectangle {
     id: root
@@ -399,7 +401,7 @@ Rectangle {
 
 ```qml
 // GoodBindings.qml — optimised version
-import QtQuick 2.15
+import QtQuick
 
 Rectangle {
     id: root
@@ -445,6 +447,7 @@ Rectangle {
 #include <QObject>
 #include <QElapsedTimer>
 #include <QDebug>
+#include <functional>
 
 // Attach to a QML engine to log slow binding evaluations
 class BindingMonitor : public QObject
@@ -535,6 +538,7 @@ private:
 // sensor.cpp
 #include "sensor.h"
 #include <QRandomGenerator>
+#include <algorithm>
 #include <cmath>
 
 Sensor::Sensor(QObject *parent) : QObject(parent)
@@ -574,9 +578,9 @@ void Sensor::onTimer()
 
 ```qml
 // SensorDisplay.qml
-import QtQuick 2.15
-import QtQuick.Controls 2.15
-import com.example 1.0
+import QtQuick
+import QtQuick.Controls
+import com.example
 
 Item {
     width: 400; height: 300
@@ -662,7 +666,7 @@ Per-frame rendering pipeline:
 In the profiler:
 - **Rendering (sync)** = main thread waiting for render thread to sync the scene graph
 - **Rendering (render)** = render thread traversing and issuing draw calls (CPU part)
-- **GPU time** = measured via `QSGRenderNode` or frame timestamp queries (Qt 6.6+)
+- **GPU time** = not reported by the QML Profiler's CPU-side events; use QRhi GPU timing (Qt 6.6+) or an external GPU profiler
 
 ### C++ Custom Scene Graph Node (Measuring Paint)
 
@@ -798,8 +802,9 @@ Rendering timeline — annotated (ASCII):
 
 ## CPU and GPU Frame Analysis
 
-Qt Creator 6.x integrates with Qt's `QRhi` tracing and `QQuickWindow` frame
-statistics to show CPU-side and GPU-side costs per frame.
+Qt provides `QQuickWindow` frame signals and the `QSG_RENDER_TIMING` / `QSG_INFO`
+environment variables to measure CPU-side costs per frame; GPU-side costs need
+platform tools (see Summary).
 
 ### Enabling Frame Statistics via C++
 
@@ -834,7 +839,6 @@ int main(int argc, char *argv[])
     for (auto *obj : windows) {
         if (auto *win = qobject_cast<QQuickWindow *>(obj)) {
 
-            // afterFrameEnd is available in Qt 6.6+
             QObject::connect(win, &QQuickWindow::afterFrameEnd,
                              &app, [win]() {
                 const QQuickWindow::GraphicsStateInfo &info =
@@ -941,6 +945,9 @@ void FrameAnalyzer::onAfterFrameEnd()
     if (m_records.size() > 300)
         m_records.removeFirst();
 
+    // NOTE: with the threaded render loop this runs on the render thread, while
+    // m_records is read from the GUI thread; in production guard m_records with a
+    // QMutex and emit statsUpdated() via Qt::QueuedConnection / QMetaObject::invokeMethod.
     emit statsUpdated();
 }
 
@@ -989,7 +996,7 @@ QString FrameAnalyzer::report() const
      .arg(averageFps(), 0, 'f', 1)
      .arg(worstFrameMs(), 0, 'f', 2)
      .arg(droppedCount())
-     .arg(100.0 * droppedCount() / std::max(1, m_records.size()), 0, 'f', 1);
+     .arg(100.0 * droppedCount() / std::max<qsizetype>(1, m_records.size()), 0, 'f', 1);
 }
 ```
 
@@ -1009,8 +1016,8 @@ if (auto *win = qobject_cast<QQuickWindow *>(engine.rootObjects().first())) {
 
 ```qml
 // FrameOverlay.qml — HUD showing live frame stats
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 
 Rectangle {
     width: 200; height: 80
@@ -1093,8 +1100,8 @@ Steps:
 
 ```bash
 # Load Qt pretty-printers manually in GDB (if not auto-loaded)
-(gdb) python import sys; sys.path.insert(0, '/path/to/qtcreator/share/debugger')
-(gdb) python from qt5printers import register_qt_printers; register_qt_printers(None)
+(gdb) python import sys; sys.path.insert(0, '/path/to/qtcreator/share/qtcreator/debugger')
+(gdb) python from gdbbridge import *
 
 # Print a QString
 (gdb) p myQString
@@ -1123,9 +1130,6 @@ QT_QUICK_BACKEND=software ./MyQtApp
 
 # Enable QML debug/profile port (Qt Creator connects to this)
 ./MyQtApp -qmljsdebugger=port:3768,block
-
-# Dump QML binding dependency graph (Qt 6.4+)
-QML_PROPERTY_BINDING_DEBUG=1 ./MyQtApp
 ```
 
 ---
@@ -1138,7 +1142,7 @@ Qt Creator provides a layered approach to diagnostics for Qt applications:
 into readable values for `QString`, `QList`, `QMap`, `QVariant`, `QRect`,
 `QDateTime`, and many more. The printer scripts live in Qt Creator's `debugger/`
 directory and are auto-loaded. You can add custom Python `qdump__` functions for
-your own types, registered through *Tools → Options → Debugger → Locals &
+your own types, registered through *Edit → Preferences → Debugger → Locals &
 Expressions*. This eliminates the need to read hex dumps and makes root-cause analysis
 of crashes dramatically faster.
 

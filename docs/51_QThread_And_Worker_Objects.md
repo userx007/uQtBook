@@ -1,16 +1,8 @@
 # 51. QThread & Worker Objects
 
-- **Thread fundamentals** — event loops, thread affinity, and how `QObject` ownership interacts with threads, illustrated with ASCII diagrams.
-- **QThread subclassing** — the `run()` override approach with a full `FileProcessorThread` example including cooperative cancellation via `QMutex`.
-- **Worker Object Pattern** (`moveToThread`) — the recommended Qt approach, with a complete `DataWorker` + `Controller` pair showing the full setup/teardown lifecycle and ASCII architecture diagrams.
-- **Signal/slot thread affinity** — `Qt::AutoConnection` selection logic, cross-thread queuing diagrams, and the critical lambda context rule.
-- **Safe deletion patterns** — three patterns: `QThread::finished → deleteLater`, worker-initiated shutdown chains, and a RAII `ThreadGuard` wrapper.
-- **Advanced patterns** — initialisation slots, multiple workers on one thread, and hybrid subclass+`exec()` usage.
-- **Common pitfalls** — missing event loops, GUI access from worker threads, direct deletion across thread boundaries, and the QThread anti-pattern.
-- **Comparison table** — side-by-side of both approaches across 8 axes.
-
 
 ## Table of Contents
+
 1. [Introduction](#introduction)
 2. [Thread Fundamentals in Qt](#thread-fundamentals-in-qt)
 3. [Approach 1: Subclassing QThread](#approach-1-subclassing-qthread)

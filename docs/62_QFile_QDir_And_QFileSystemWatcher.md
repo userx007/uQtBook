@@ -19,7 +19,7 @@
 3. [QDir — Cross-Platform Path & Directory Handling](#qdir)
 4. [QFile — Sequential vs. Random-Access I/O](#qfile)
 5. [QFileSystemWatcher — Live Reload Patterns](#qfilesystemwatcher)
-6. [Combining All Three: Live Config Reload](#combining-all-three)
+6. [Combining All Three: Live Config Reload](#combining-all-three-live-config-reload)
 7. [Error Handling & Best Practices](#error-handling--best-practices)
 8. [Summary](#summary)
 

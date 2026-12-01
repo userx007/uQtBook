@@ -1,19 +1,3 @@
-Now I'll create the detailed markdown document:The document covers the full topic across these sections:
-
-**1. The GUI Thread Rule** — explains *why* QML objects are engine-owned and non-thread-safe, with an ASCII diagram showing the separation between the GUI thread (where the QQmlEngine lives) and worker threads, plus a code example of the forbidden pattern.
-
-**2. WorkerScript: Background JavaScript** — covers the `WorkerScript {}` element in depth, including a basic compute example (Sieve of Eratosthenes), and the `ListModel` integration pattern with `model.sync()`.
-
-**3. The Messaging API** — shows the structured-clone flow with an ASCII data-flow diagram, allowed/forbidden message types, and a progress-reporting pattern using multiple messages during a long operation.
-
-**4. C++ Integration** — demonstrates two C++ patterns: `QtConcurrent::run` with `QMetaObject::invokeMethod(Qt::QueuedConnection)` for ad-hoc workers, and the `moveToThread` pattern for long-lived workers. Includes full `.h` / `.cpp` / `.qml` triads.
-
-**5. Advanced Patterns** — a comprehensive thread-affinity ASCII diagram, and a `QMutex`-based shared buffer with a QML `Timer` for safe polling.
-
-**6. Common Pitfalls** — four concrete pitfalls with ASCII cause/solution diagrams and corrected code.
-
-**7. Summary** — a quick-reference ASCII table of safe approaches vs. forbidden patterns.
-
 # 55. QML & Multithreading Constraints
 
 ---

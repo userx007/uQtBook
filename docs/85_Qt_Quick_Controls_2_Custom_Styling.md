@@ -18,7 +18,7 @@
 ## Table of Contents
 
 1. [Overview](#1-overview)
-2. [Architecture of a Qt Quick Style](#2-architecture-of-a-qt-quick-style)
+2. [Architecture of a Qt Quick Style](#2-architecture-of-a-qt-quick-controls-2-style)
 3. [Creating a Style Plugin (C++ + QML_SINGLETON)](#3-creating-a-style-plugin-c--qml_singleton)
 4. [Overriding Control Templates](#4-overriding-control-templates)
 5. [Using Material Theme Tokens](#5-using-material-theme-tokens)

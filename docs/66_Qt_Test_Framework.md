@@ -1,15 +1,3 @@
-Now I'll create the markdown document:The document covers the full topic across nine sections:
-
-1. **Introduction** – overview diagram of QTest's four pillars (verification macros, data-driven testing, benchmarking, signal testing) and the QObject-based test class model.
-2. **Project Setup** – minimal CMakeLists.txt and a fully annotated skeleton test class with all four lifecycle hooks.
-3. **Core Macros** – reference table plus code examples for `QVERIFY`, `QCOMPARE`, `QFAIL`, `QSKIP`, and `QEXPECT_FAIL`.
-4. **Data-Driven Tests** – architecture diagram, `QTest::addColumn` / `addRow` / `QFETCH` pattern with integer and floating-point examples, plus the expected console output.
-5. **QBENCHMARK** – string-concat benchmark across data rows, annotated output, and a table of measurement back-ends (wall-clock, tickcounter, callgrind, perf).
-6. **QSignalSpy** – a `Counter` class under test, then five progressive tests: basic emission, no spurious signals, two simultaneous spies, argument inspection, and async waiting with `spy.wait()`.
-7. **Organising a Suite** – recommended directory layout and a timeline diagram of lifecycle hooks relative to data rows.
-8. **CMake / CTest integration** – a reusable `add_qt_test()` helper, CTest flags reference, a GitHub Actions workflow, and how to produce JUnit XML for CI.
-9. **Summary** – ASCII quick-reference table and five key take-aways.
-
 # 66. Qt Test Framework (QTest)
 
 ## Table of Contents

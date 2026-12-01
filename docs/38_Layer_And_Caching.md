@@ -1,21 +1,3 @@
-The document covers the full topic across 15 sections. Here's what's inside:
-
-**Conceptual foundations** — How the Qt Scene Graph normally submits draw calls every frame, and how `layer.enabled` collapses an entire subtree into a single textured quad after the first FBO render. All illustrated with ASCII pipeline diagrams.
-
-**When to use / avoid** — The key decision is *change frequency vs. draw call count*. The document includes a break-even formula (`FBO_render_cost + quad × N < Σdraw_calls × N`) and a complete flowchart decision tree in the summary.
-
-**Critical insight on group opacity** — Probably the most overlooked reason to use a layer: without it, overlapping semi-transparent children blend incorrectly ("double-blend" artifact). The ASCII diagram shows exactly why.
-
-**GPU trade-offs** — Concrete memory calculations (e.g. a full-HD layer ≈ 7.9 MB), overdraw before/after ASCII comparisons, and when FBO pressure causes silent degradation.
-
-**Four C++ code examples:**
-1. `ColorMatrixEffect` — registering a custom `QQuickItem` as a layer effect component
-2. `LayerController` — toggling `QQuickItemLayer` from C++ with smooth/mipmap options and cache invalidation
-3. `CachedContentItem` — manual `QSGNode` dirty-flag caching (the C++ analogue of `layer.enabled`)
-4. `GlowShader` — a Qt 6 RHI `QSGMaterialShader` for per-frame GLSL uniform updates
-
-**Profiling** — Environment variables (`QSG_VISUALIZE`, `QSG_RENDER_TIMING`), an ASCII overdraw heat-map, and a C++ `FrameProfiler` class hooked to `QQuickWindow` signals.
-
 # 38. Layer & Caching (`layer.enabled`) in Qt/QML
 
 ---
@@ -51,9 +33,9 @@ it can waste GPU bandwidth re-drawing geometry that hasn't changed.
 (FBO – Framebuffer Object)** and reuse that texture as a single textured quad in subsequent
 frames — as long as the subtree content remains unchanged.
 
-`layer.effect` extends this by applying a **GLSL shader** (a `ShaderEffect`) to that cached
+`layer.effect` extends this by applying a **shader** (a `ShaderEffect`) to that cached
 texture, enabling post-processing effects (blur, glow, color grading, distortion) with no
-per-pixel CPU cost.
+per-pixel CPU cost. In Qt 6 the shader must be pre-compiled to a `.qsb` file.
 
 ---
 
@@ -122,7 +104,7 @@ the layered subtree changes.
                                       └────────────────────┘
 ```
 
-Internally Qt creates a `QSGLayer` object backed by an OpenGL/Vulkan/Metal FBO. The
+Internally Qt creates a `QSGLayer` object backed by an offscreen RHI render target (OpenGL, Vulkan, Metal or Direct3D). The
 `QQuickItem`'s subtree is rendered into it using a separate render pass. The result is
 a `QSGTexture` that the parent scene can use like any other texture.
 
@@ -190,7 +172,7 @@ This is one of the **most important** reasons to enable layers: correct group op
   FBO_render_cost + quad_draw_cost × N  <  Σ(draw_calls) × N
   (where N = frames between changes)
 
-  Break-even is typically N ≈ 3–5 frames for a complex subtree.
+  Rule of thumb only: the break-even N depends on subtree complexity and GPU; measure it.
 ```
 
 ---
@@ -217,7 +199,7 @@ GPU memory is typically limited (especially on mobile/embedded). Accumulating ma
 layers can cause:
 
 - **Texture eviction** — GPU driver discards other textures, causing stutters
-- **FBO allocation failure** — layer silently degrades to direct rendering
+- **Allocation failure** — on a memory-starved GPU the texture may fail to allocate and the layer will not render correctly
 - **Increased memory bandwidth** — more data transferred per frame
 
 ### Overdraw
@@ -251,8 +233,10 @@ rendered infrequently, while the on-screen overdraw reduction benefits every fra
 
 ## layer.effect – Post-Processing
 
-`layer.effect` accepts a `Component` that must be a `ShaderEffect`. When set, the cached
-FBO texture is passed to the shader as `source`. This enables arbitrary GLSL post-processing.
+`layer.effect` accepts a `Component` whose root is a `ShaderEffect`. When set, the cached
+FBO texture is passed to the shader as `source`. This enables arbitrary shader post-processing.
+In Qt 6 the effect's `fragmentShader` is the URL of a `.qsb` file (compiled from Vulkan-style GLSL
+with the `qsb` tool or the CMake `qt_add_shaders` command); inline GLSL strings as used in Qt 5 are not supported.
 
 ### Conceptual Pipeline
 
@@ -277,7 +261,7 @@ FBO texture is passed to the shader as `source`. This enables arbitrary GLSL pos
 
 ```qml
 // BlurEffect.qml
-import QtQuick 2.15
+import QtQuick
 
 Item {
     id: root
@@ -292,28 +276,9 @@ Item {
 
         layer.enabled: true
         layer.effect: ShaderEffect {
-            // Horizontal + vertical blur (two-pass approximation, single pass here)
-            fragmentShader: "
-                varying highp vec2 qt_TexCoord0;
-                uniform sampler2D source;
-                uniform lowp float qt_Opacity;
-
-                void main() {
-                    vec2 uv = qt_TexCoord0;
-                    vec2 offset = vec2(0.003, 0.003);
-                    vec4 color = vec4(0.0);
-                    color += texture2D(source, uv + vec2(-offset.x, -offset.y)) * 0.0625;
-                    color += texture2D(source, uv + vec2( 0.0,      -offset.y)) * 0.125;
-                    color += texture2D(source, uv + vec2( offset.x, -offset.y)) * 0.0625;
-                    color += texture2D(source, uv + vec2(-offset.x,  0.0     )) * 0.125;
-                    color += texture2D(source, uv)                              * 0.25;
-                    color += texture2D(source, uv + vec2( offset.x,  0.0     )) * 0.125;
-                    color += texture2D(source, uv + vec2(-offset.x,  offset.y)) * 0.0625;
-                    color += texture2D(source, uv + vec2( 0.0,       offset.y)) * 0.125;
-                    color += texture2D(source, uv + vec2( offset.x,  offset.y)) * 0.0625;
-                    gl_FragColor = color * qt_Opacity;
-                }
-            "
+            // 3x3 weighted blur (single pass). Qt 6: a pre-compiled .qsb file,
+            // not an inline GLSL string (see the shader source below).
+            fragmentShader: "blur3x3.frag.qsb"
         }
 
         Text {
@@ -326,6 +291,37 @@ Item {
 }
 ```
 
+```glsl
+// blur3x3.frag  --  compile with:
+//   qsb --qt6 -o blur3x3.frag.qsb blur3x3.frag
+#version 440
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+};
+layout(binding = 1) uniform sampler2D source;
+
+void main()
+{
+    vec2 uv = qt_TexCoord0;
+    vec2 o = vec2(0.003, 0.003);
+    vec4 c = vec4(0.0);
+    c += texture(source, uv + vec2(-o.x, -o.y)) * 0.0625;
+    c += texture(source, uv + vec2( 0.0, -o.y)) * 0.125;
+    c += texture(source, uv + vec2( o.x, -o.y)) * 0.0625;
+    c += texture(source, uv + vec2(-o.x,  0.0)) * 0.125;
+    c += texture(source, uv)                    * 0.25;
+    c += texture(source, uv + vec2( o.x,  0.0)) * 0.125;
+    c += texture(source, uv + vec2(-o.x,  o.y)) * 0.0625;
+    c += texture(source, uv + vec2( 0.0,  o.y)) * 0.125;
+    c += texture(source, uv + vec2( o.x,  o.y)) * 0.0625;
+    fragColor = c * qt_Opacity;
+}
+```
+
 ---
 
 ## layer Properties Reference
@@ -334,13 +330,15 @@ Item {
 |---|---|---|---|
 | `layer.enabled` | `bool` | `false` | Enables FBO caching |
 | `layer.effect` | `Component` | `null` | ShaderEffect applied to FBO |
-| `layer.format` | `enumeration` | `ShaderEffectSource.RGBA` | FBO pixel format |
+| `layer.format` | `enumeration` | `ShaderEffectSource.RGBA8` | FBO pixel format (`RGBA8`, `RGBA16F`, `RGBA32F`; the Qt 5 values `RGBA`, `RGB`, `Alpha` are ignored in Qt 6) |
 | `layer.mipmap` | `bool` | `false` | Generate mipmaps (useful for scaled-down items) |
 | `layer.smooth` | `bool` | `false` | Bilinear filtering of FBO texture |
-| `layer.sourceRect` | `rect` | item bounds | Which region of the item to capture |
-| `layer.samplerName` | `string` | `"source"` | GLSL uniform name for the texture |
+| `layer.sourceRect` | `rect` | empty (whole item) | Which region of the item to capture |
+| `layer.samplerName` | `string` | `"source"` | Name of the effect property that receives the texture |
 | `layer.textureSize` | `size` | item size | Override FBO resolution (downscale for cheaper effects) |
 | `layer.wrapMode` | `enumeration` | `ShaderEffectSource.ClampToEdge` | Texture wrap mode |
+| `layer.live` | `bool` | `true` | If `false`, the texture is not updated when the subtree changes (since Qt 6.5) |
+| `layer.samples` | `int` | `0` | Multisampling sample count for the layer |
 
 ---
 
@@ -348,14 +346,18 @@ Item {
 
 ### Registering a C++ ShaderEffect Component
 
-You can create reusable layer effects in C++ by subclassing `QQuickItem` and implementing
-a custom shader pipeline via `QSGSimpleMaterialShader` (Qt 5) or `QSGMaterial` + `QSGMaterialShader` (Qt 6).
+You can create reusable effect items in C++ by subclassing `QQuickItem` and implementing
+a custom shader pipeline via `QSGSimpleMaterialShader` (Qt 5, removed in Qt 6) or `QSGMaterial` + `QSGMaterialShader` (Qt 6).
+Note that `layer.effect` instantiates a `Component` and feeds the layer texture to its `source`
+property, so a C++ item used there must declare a `source` property (typically a `QQuickItem*` provider)
+and render it; the stub below only shows the structural pattern and does not do that.
 
 ```cpp
 // colormatrixeffect.h
 #pragma once
 #include <QQuickItem>
 #include <QMatrix4x4>
+#include <QtQml/qqmlregistration.h>
 
 /**
  * ColorMatrixEffect – applies a 4x4 color matrix to a layer's FBO texture.
@@ -441,15 +443,19 @@ int main(int argc, char* argv[])
 
 ## C++ Integration – QQuickItem Layer Control
 
-`QQuickItem` exposes its layer as a `QQuickItemLayer*` object via `layer()`. You can
-toggle caching, change the FBO format, or attach effects entirely from C++.
+In QML, every `Item` exposes a `layer` grouped property. In C++, the backing class `QQuickItemLayer`
+and `QQuickItem::layer()` are **private API** (`<private/qquickitem_p.h>`, no compatibility guarantee, and there is no
+public `<QQuickItemLayer>` header). The portable way to drive it from C++ is through the property system
+(`QQmlProperty` handles the `layer.enabled` grouped-property syntax).
 
 ```cpp
 // layercontroller.h
 #pragma once
 #include <QObject>
+#include <QDebug>
+#include <QQmlProperty>
 #include <QQuickItem>
-#include <QQuickItemLayer>
+#include <QtQml/qqmlregistration.h>
 
 /**
  * LayerController – dynamically enables/disables caching on a target QQuickItem.
@@ -491,21 +497,19 @@ public slots:
     {
         if (!m_target) return;
 
-        QQuickItemLayer* layer = m_target->layer();
-
-        // Must set enabled first; other properties only take effect when enabled
-        layer->setEnabled(enable);
+        // Grouped property access via QQmlProperty ("layer.enabled" etc.)
+        QQmlProperty(m_target, "layer.enabled").write(enable);
 
         if (enable) {
-            layer->setSmooth(smooth);
-            layer->setMipmap(mipmap);
+            QQmlProperty(m_target, "layer.smooth").write(smooth);
+            QQmlProperty(m_target, "layer.mipmap").write(mipmap);
 
-            // Use RGBA8 by default; use ShaderEffectSource::Alpha for mask-only layers
-            // layer->setFormat(QQuickShaderEffectSource::RGBA);
+            // Format: the enum value is ShaderEffectSource.RGBA8 (1) by default
+            // QQmlProperty(m_target, "layer.format").write(1);
 
             // Optionally downsample the FBO to save memory (e.g., half-resolution)
-            // QSizeF halfSize(m_target->width() / 2, m_target->height() / 2);
-            // layer->setSize(halfSize.toSize());
+            // QQmlProperty(m_target, "layer.textureSize")
+            //     .write(QSize(int(m_target->width() / 2), int(m_target->height() / 2)));
         }
 
         qDebug() << "[LayerController] Caching"
@@ -521,11 +525,10 @@ public slots:
     {
         if (!m_target) return;
         // Toggling enabled off/on forces a full FBO re-render
-        QQuickItemLayer* layer = m_target->layer();
-        bool wasEnabled = layer->enabled();
-        if (wasEnabled) {
-            layer->setEnabled(false);
-            layer->setEnabled(true);
+        QQmlProperty enabled(m_target, "layer.enabled");
+        if (enabled.read().toBool()) {
+            enabled.write(false);
+            enabled.write(true);
         }
     }
 
@@ -542,14 +545,16 @@ private:
 ## C++ Integration – Custom QSGNode Caching
 
 For maximum control, you can implement your own caching strategy inside `updatePaintNode`.
-The pattern below marks nodes as `UsePreprocess` to decide per-frame whether to re-upload
-geometry or reuse the existing node tree.
+The pattern below keeps fine-grained dirty flags to decide, on each `updatePaintNode()` call, whether to
+rebuild parts of the node tree or reuse the existing nodes.
 
 ```cpp
 // cachedcontentitem.h
 #pragma once
 #include <QQuickItem>
+#include <QColor>
 #include <QSGNode>
+#include <QtQml/qqmlregistration.h>
 
 /**
  * CachedContentItem – a QQuickItem that manually tracks dirty state
@@ -596,6 +601,7 @@ private:
 #include "cachedcontentitem.h"
 #include <QSGSimpleRectNode>
 #include <QSGTransformNode>
+#include <QDebug>
 
 void CachedContentItem::setColor(const QColor& c)
 {
@@ -660,16 +666,19 @@ QSGNode* CachedContentItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeDat
 Qt provides built-in environment variables to visualise rendering overhead:
 
 ```bash
-# Show on-screen FPS counter
+# Visualise overdraw (3D-box view of how often pixels are drawn)
 QSG_VISUALIZE=overdraw ./myapp
 
-# Highlight layer FBO boundaries in red
+# Colour-code render batches (fewer, larger batches are better)
 QSG_VISUALIZE=batches ./myapp
 
-# Dump scene graph timing to stdout each frame
+# Other values: clip (clipped items) and changes (flash items when they change)
+QSG_VISUALIZE=changes ./myapp
+
+# Print scene graph timing information to stdout
 QSG_RENDER_TIMING=1 ./myapp
 
-# Force software renderer (disables GPU layers) for comparison
+# Force the software renderer (no GPU; ShaderEffect is not supported) for comparison
 QT_QUICK_BACKEND=software ./myapp
 ```
 
@@ -687,6 +696,7 @@ QT_QUICK_BACKEND=software ./myapp
   │░░░▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░░│
   │░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░│
   └────────────────────────────────────────────────────┘
+  (Illustrative only: the real visualizer draws the scene as a 3D view with colour-coded overdraw.)
   Red area = 4+ layers of overdraw → candidate for layer.enabled
 ```
 
@@ -705,11 +715,12 @@ public:
     explicit FrameProfiler(QQuickWindow* window, QObject* parent = nullptr)
         : QObject(parent)
     {
-        // beforeRendering fires at the start of each GPU frame
+        // beforeRendering fires before the scene graph records its render pass
         connect(window, &QQuickWindow::beforeRendering,
                 this, &FrameProfiler::onBeforeRender, Qt::DirectConnection);
 
-        // afterRendering fires when GPU commands are submitted
+        // afterRendering fires after the scene graph has recorded its commands
+        // (CPU-side recording time, not GPU execution time)
         connect(window, &QQuickWindow::afterRendering,
                 this, &FrameProfiler::onAfterRender, Qt::DirectConnection);
     }
@@ -737,8 +748,8 @@ private:
 
 ## Advanced: Shader Effects via C++
 
-For production-quality effects, implement a `QSGMaterialShader` subclass to write the
-GLSL inline and upload uniform values from C++ per-frame.
+For production-quality effects, implement a `QSGMaterial` + `QSGMaterialShader` pair: the shader
+sources are pre-compiled `.qsb` files, and uniform values are uploaded from C++ in `updateUniformData()`.
 
 ```cpp
 // glowshader.h
@@ -746,6 +757,8 @@ GLSL inline and upload uniform values from C++ per-frame.
 #include <QSGMaterial>
 #include <QSGMaterialShader>
 #include <QColor>
+#include <QMatrix4x4>
+#include <cstring>
 
 struct GlowState
 {
@@ -760,13 +773,13 @@ class GlowShader : public QSGMaterialShader
 public:
     GlowShader()
     {
-        // SPIR-V shaders pre-compiled from GLSL via qsb tool
+        // Shaders pre-compiled from Vulkan-style GLSL with the qsb tool
         setShaderFileName(VertexStage,   ":/shaders/glow.vert.qsb");
         setShaderFileName(FragmentStage, ":/shaders/glow.frag.qsb");
     }
 
     /**
-     * updateUniformData() is called once per frame per unique material state.
+     * updateUniformData() is called when the scene graph prepares a batch that uses this material.
      * Write all uniforms into the provided QByteArray (mapped to a UBO).
      */
     bool updateUniformData(RenderState& state,
@@ -847,35 +860,36 @@ public:
 
 ### 3. Layer + clip: true Interaction
 
-```cpp
+```qml
 // QML
 Rectangle {
     clip: true         // clips children visually
     layer.enabled: true
 
-    // FBO is rendered BEFORE clipping is applied to the FBO itself.
-    // The clip rect is applied when drawing the FBO quad.
-    // This is correct behaviour but can be surprising.
-    // Oversized children will still consume FBO memory for their full extent
-    // unless you also set layer.sourceRect explicitly.
+    // The layer texture is sized from the item (or layer.sourceRect / layer.textureSize),
+    // not from the visible region. Combining clip with layer.enabled is legal but verify
+    // the result with QSG_VISUALIZE=clip, and set layer.sourceRect explicitly if
+    // you need to control which part of the content is captured.
 }
 ```
 
 ### 4. Not Checking Qt Version Compatibility
 
 ```cpp
-// QQuickItemLayer API differences:
+// Layer/ShaderEffect differences (QQuickItemLayer itself is private API in both versions):
 
 // Qt 5.x
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    // layer()->setEffect() takes a QQmlComponent*
+    // effect is a QQmlComponent*; the ShaderEffect carries inline GLSL strings
     QQmlComponent* effectComp = new QQmlComponent(engine, this);
-    effectComp->setData("import QtQuick 2.15; ShaderEffect { ... }", QUrl());
-    item->layer()->setEffect(effectComp);
+    effectComp->setData("import QtQuick 2.15; ShaderEffect { /* GLSL strings */ }", QUrl());
+    QQmlProperty(item, "layer.effect").write(QVariant::fromValue(effectComp));
 #else
-    // Qt 6.x: use layer.effect in QML or QQuickItemLayer::setEffect()
-    // The shader pipeline is now RHI-based (SPIR-V via .qsb files)
-    item->layer()->setEnabled(true);
+    // Qt 6.x: same property, but the ShaderEffect must reference .qsb files
+    // (RHI-based pipeline); QtQuick imports are version-less.
+    QQmlComponent* effectComp = new QQmlComponent(engine, this);
+    effectComp->setData("import QtQuick; ShaderEffect { fragmentShader: \"fx.frag.qsb\" }", QUrl());
+    QQmlProperty(item, "layer.effect").write(QVariant::fromValue(effectComp));
 #endif
 ```
 
@@ -933,7 +947,7 @@ Rectangle {
 | **layer.effect requires layer.enabled** | The FBO is the input to the ShaderEffect |
 | **Animate the item, not its children** | Keep children static; animate the layered item itself |
 | **Profile before adding** | Use `QSG_RENDER_TIMING`, `QSG_VISUALIZE`, and frame timers |
-| **Qt 6 = RHI shaders** | `.qsb` SPIR-V blobs replace raw GLSL strings for effects |
+| **Qt 6 = RHI shaders** | Pre-compiled `.qsb` files replace inline GLSL strings for effects |
 
 Used correctly, `layer.enabled` can reduce per-frame draw calls from dozens to one,
 eliminate incorrect alpha-blending artifacts, and enable GPU post-processing effects
@@ -941,4 +955,4 @@ that would be prohibitively expensive to implement any other way.
 
 ---
 
-*Document generated for Qt 5.15 / Qt 6.x — C++17 standard.*
+*Written for Qt 6 (Qt 5.15 differences noted where relevant) — C++17.*

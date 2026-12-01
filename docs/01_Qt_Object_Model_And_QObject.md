@@ -9,7 +9,7 @@
 - **Restrictions** — no copy semantics, `Q_OBJECT` in every subclass, thread affinity, and destructor ordering edge cases
 - **Practical examples** — full app object tree with `printTree()`, a `TemperatureMonitor` with signals/timer ownership, and a generic `dumpObject()` introspector
 - **Visual lifecycle reference** — stack vs heap tree diagrams and a parent-child rules table
-- **Summary table** — all 9 key concepts condensed with their essential takeaways
+- **Summary table** — all 10 key concepts condensed with their essential takeaways
 
 > **Topic:** Understanding QObject internals — parent-child ownership, object trees,
 > memory management, and why virtually every Qt class inherits from QObject.
@@ -214,10 +214,12 @@ void demonstrateOwnership()
 
     // --- root goes out of scope here ---
     // Destruction order: root → childA → gc1 → childB → gc2
-    // (children are deleted in reverse creation order within each parent)
+    // (~Node runs first for root; then ~QObject deletes children in the order they
+    //  appear in the parent's children list, i.e. creation/parenting order, depth-first)
 }
 
-/* Output:
+/* Output (qDebug() actually wraps QString values in double quotes and pads
+   with spaces; shown here unquoted for readability):
    Created: root
    Created: childA
    Created: childB
@@ -229,10 +231,10 @@ void demonstrateOwnership()
      childB
 
    Destroyed: root
-   Destroyed: childB
-   Destroyed: grandchild2
    Destroyed: childA
    Destroyed: grandchild1
+   Destroyed: childB
+   Destroyed: grandchild2
 */
 ```
 
@@ -261,8 +263,12 @@ management strategy for heap-allocated `QObject` instances in Qt applications.
   └── QStatusBar  "statusBar"
 
   When mainDialog.close() + destroy:
-  └── All descendants auto-deleted (depth-first, children in reverse order)
+  └── All descendants auto-deleted (depth-first, children in list order)
 ```
+
+> **Note:** The diagram shows the *logical* layout structure. In terms of QObject
+> parentage, widgets added to a layout become children of the widget that owns the
+> layout (here `mainDialog`), not of the layout object itself.
 
 ### Building the tree in code
 
@@ -318,7 +324,8 @@ QObject *child = new QObject(&root);   // freed with root
 // ⚠️  CAREFUL — no parent, must be manually deleted or placed in smart pointer
 QObject *orphan = new QObject();       // YOU are responsible for delete orphan
 
-// ❌ WRONG — double deletion: parent deletes child, then unique_ptr deletes again
+// ❌ WRONG — two owners: if the parent is destroyed first it deletes the child, then the
+//    unique_ptr deletes it again (double delete)
 auto child2 = std::make_unique<QObject>(&root);  // Do NOT do this with a parent
 
 // ✅ CORRECT way to use smart pointers with QObject (only for root/parentless objects)
@@ -421,10 +428,10 @@ void inspectMetaObject(QObject *obj)
    ClassInfo   : version = 2.1
 
    Methods:
-     SIGNAL rpmChanged(int)
-     SLOT   setRpm(int)
-     SLOT   start()
-     SLOT   stop()
+     SIGNAL "rpmChanged(int)"
+     SLOT "setRpm(int)"
+     SLOT "start()"
+     SLOT "stop()"
 
    Properties:
      rpm : int  readable=true  writable=true
@@ -584,22 +591,22 @@ signals:
 //   - metaObject() will return Base's meta-object
 ```
 
-### 3. QObject construction is NOT thread-safe
+### 3. Thread affinity: a QObject belongs to the thread it was created in
 
 ```cpp
-// QObject (and subclasses) must be created in the thread they will live in.
-// Thread affinity can be changed afterward with moveToThread().
+// A QObject lives in the thread that created it. It is not thread-safe to use it
+// (timers, signals/slots, events) from another thread unless you move it first.
+// Thread affinity can be changed with moveToThread() (only from the object's current thread,
+// and only for objects without a parent).
 
-// ❌ WRONG — creating a QObject in one thread and using it in another
-//    without moveToThread
-std::thread t([](){
-    QTimer *timer = new QTimer();   // lives in this thread
-    // ... but moving to main thread later is needed before using with event loop
-});
+// ❌ WRONG — object created in the main thread, then used directly from a worker thread
+QTimer *timer = new QTimer();               // lives in the main thread
+std::thread t([timer](){ timer->start(100); });   // starting a timer from another thread: undefined/warns
 
 // ✅ CORRECT
-QTimer *timer = new QTimer();               // created in main thread
-timer->moveToThread(&workerThread);         // then moved explicitly
+QTimer *timer2 = new QTimer();              // created in main thread
+timer2->moveToThread(&workerThread);        // then moved explicitly
+// (a parent and its children must always live in the same thread)
 ```
 
 ### 4. Destructor ordering with parent-child
@@ -776,7 +783,7 @@ void TemperatureMonitor::stopMonitoring()
 void TemperatureMonitor::onTimerTick()
 {
     // Simulate temperature reading
-    m_temp += QRandomGenerator::global()->bounded(-2.0, 2.0);
+    m_temp += QRandomGenerator::global()->generateDouble() * 4.0 - 2.0;   // -2.0 .. +2.0
     emit temperatureChanged(m_temp);
 
     if (m_temp > 80.0)
@@ -791,10 +798,13 @@ void TemperatureMonitor::onTimerTick()
 // You can inherit QObject and omit Q_OBJECT if you don't need the meta-object features.
 // But it is generally considered better practice to always include Q_OBJECT.
 
+#include <QHash>
+#include <QObject>
+
 class ConfigHolder : public QObject
 {
     // No Q_OBJECT — this class only needs parent-child ownership.
-    // Trade-off: no signals, no qobject_cast, no dynamic properties via moc.
+    // Trade-off: no signals/slots, no qobject_cast, no declared Q_PROPERTYs (metaObject() reports QObject).
 public:
     explicit ConfigHolder(QObject *parent = nullptr)
         : QObject(parent) {}
@@ -880,16 +890,16 @@ void dumpObject(const QObject *obj)
     new QObject(&root);  ← C2        └── new QObject(root);  ← C2
     new QObject(C1);     ← GC1
   }  ← root out of scope            delete root;  ← manual delete required
-     → ~root() → delete C2
-               → delete C1           → ~root() → delete C2 → delete C1 → delete GC1
-               → delete GC1
+     → ~root() → delete C1
+               → delete GC1          → ~root() → delete C1 → delete GC1 → delete C2
+               → delete C2
 
   QObject Destruction Detail
   ──────────────────────────
   ~QObject()
     1. Emit destroyed(QObject*) signal
     2. Disconnect all signal/slot connections
-    3. Delete all children (in reverse insertion order)
+    3. Delete all children (in list order, i.e. insertion/parenting order)
     4. Remove self from parent's children list
     5. Free internal d-pointer data
 ```
@@ -913,8 +923,8 @@ void dumpObject(const QObject *obj)
   │ Heap child,  │ Parent dtor deletes child. ✅                  │
   │ heap parent  │                                                │
   ├──────────────┼────────────────────────────────────────────────┤
-  │ unique_ptr + │ unique_ptr dtor + parent dtor both try to      │
-  │ parent set   │ delete. ❌ DOUBLE DELETE — never do this!      │
+  │ unique_ptr + │ Two owners; if the parent dies first both try  │
+  │ parent set   │ to delete. ❌ DOUBLE DELETE — never do this!   │
   └──────────────┴────────────────────────────────────────────────┘
 ```
 
@@ -933,7 +943,7 @@ void dumpObject(const QObject *obj)
 | **Q_OBJECT in every subclass** | Each class in the hierarchy that introduces its own signals/slots or properties must redeclare `Q_OBJECT`. |
 | **Dynamic properties** | Any `QObject` can carry arbitrary key-value data set at runtime via `setProperty()` without changing the class definition. |
 | **Thread affinity** | A `QObject` is bound to the thread it was created in. Use `moveToThread()` to migrate it. Never create a `QObject` in one thread and use it (signals/events) from another without moving it. |
-| **`qobject_cast`** | The Qt-preferred RTTI mechanism, safer than `dynamic_cast` as it works even without compiler RTTI enabled. Returns `nullptr` on failure instead of throwing. |
+| **`qobject_cast`** | The Qt-preferred RTTI mechanism, safer than `dynamic_cast` as it works even without compiler RTTI enabled. Returns `nullptr` on failure. |
 
 ### The Core Insight
 

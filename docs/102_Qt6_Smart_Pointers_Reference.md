@@ -1,9 +1,10 @@
-# Qt6 Smart Pointers
+# 102. Qt6 Smart Pointers
 
-### A Comprehensive Developer Reference
+**A Comprehensive Developer Reference**  
 *Ownership · Lifetimes · Thread Safety · Patterns*
 
 > **Version:** Qt 6.x | C++17/20  
+> **See also:** [Qt Smart Pointers (quick guide)](101_Qt_Smart_Pointers.md)  
 > **Covers:** `QPointer` · `QSharedPointer` · `QWeakPointer` · `QScopedPointer` · `QSharedDataPointer`
 
 ---
@@ -36,7 +37,7 @@ This document covers every smart pointer type shipped with Qt 6, explains the ow
 Qt's object model has several properties that C++ standard smart pointers do not account for:
 
 - **Parent–child ownership trees.** Any `QObject` may own child objects. When a parent is deleted, all children are recursively destroyed. Standard smart pointers cannot model this pattern cleanly because the parent, not a pointer, is the owner.
-- **QObject is non-copyable.** The standard `shared_ptr` assumes the pointed-to type is at least movable. `QObject` is neither copyable nor movable, so `QSharedPointer` manages the lifetime without copying the object itself.
+- **QObject is non-copyable.** `QObject` is neither copyable nor movable, so it can only ever be handled by pointer. `QSharedPointer` (like `std::shared_ptr`) manages its lifetime without copying the object itself.
 - **Observer safety.** GUI code frequently holds references to widgets or other `QObject`s that can be destroyed externally (e.g., a dialog that the user closes). `QPointer` solves this by auto-nullifying on destruction.
 - **Implicit sharing (copy-on-write).** Qt value types such as `QString` and `QList` share their internal data until a write occurs. `QSharedDataPointer` is the mechanism that drives this pattern.
 
@@ -62,7 +63,7 @@ Throughout this document the following terms are used precisely:
 
 `QPointer` is a guarded, non-owning pointer to a `QObject` subclass. Qt's object destruction infrastructure tracks every live `QObject` and sets all `QPointer`s pointing to it to `nullptr` the moment `delete` is called on the object. This makes dangling-pointer bugs on `QObject`s virtually impossible when `QPointer` is used correctly.
 
-Internally, Qt maintains a per-object list of `QPointer`s via `QObjectPrivate::guardedPointers`. The overhead is small but not zero — avoid `QPointer` in tight loops where raw pointers suffice.
+In Qt 6, `QPointer` is built on the same weak-reference machinery as `QWeakPointer` (a reference-counted data block attached to the `QObject`). The overhead is small but not zero — avoid `QPointer` in tight loops where raw pointers suffice.
 
 > ⚠️ **Warning:** `QPointer` does **not** own the object. You must ensure someone else (e.g., a parent `QObject`, a `QSharedPointer`, or manual `delete`) manages the lifetime.
 
@@ -73,7 +74,7 @@ Internally, Qt maintains a per-object list of `QPointer`s via `QObjectPrivate::g
 | `QPointer<T>(T*)` | Construct from raw pointer (or `nullptr`) |
 | `isNull()` / `operator bool()` | Check whether the tracked object is still alive |
 | `data()` / `get()` | Return the raw pointer (`nullptr` if destroyed) |
-| `operator->()` / `operator*()` | Dereference (asserts non-null in debug builds) |
+| `operator->()` / `operator*()` | Dereference (undefined behaviour if null) |
 | `clear()` | Detach without destroying the object |
 | `operator==(QPointer, T*)` | Compare with raw pointer or another `QPointer` |
 
@@ -132,7 +133,7 @@ private:
 
 ### 2.5 Use-Case: Breaking Retain Cycles in Signal–Slot Connections
 
-When a lambda connected to a signal captures `this` directly, a retain cycle can arise if both objects own each other. Using `QPointer` breaks the cycle by not claiming ownership.
+When two objects refer to each other, neither should own the other. Holding the other side through a `QPointer` (member or lambda capture) avoids both ownership cycles and dangling pointers, because the reference never claims ownership and becomes null when the target is destroyed.
 
 ```cpp
 // Two objects that know about each other — avoid mutual ownership
@@ -164,8 +165,8 @@ private:
 > ⚠️ **Mistake 2 — Dereferencing without checking:**  
 > Always call `if (!p)` or `if (p.isNull())` before `p->method()`.
 
-> ⚠️ **Mistake 3 — QPointer on stack-allocated QObjects:**  
-> Stack objects are not tracked by Qt's guarded-pointer machinery in a useful way; use only with heap-allocated `QObject`s.
+> ⚠️ **Mistake 3 — Assuming QPointer extends the lifetime:**  
+> A `QPointer` never keeps the object alive. It works for stack-allocated `QObject`s too (it becomes null when the object goes out of scope), but it does not protect code that is in the middle of using the object when it is deleted.
 
 ---
 
@@ -190,7 +191,6 @@ The reference count is stored in a separate control block (similar to `std::shar
 | `data()` / `get()` | Return raw pointer |
 | `isNull()` | True if managing no object |
 | `reset()` | Release ownership (decrement ref count) |
-| `use_count()` | Current reference count (for debugging) |
 | `qSharedPointerCast<D>(sp)` | Static downcast (like `std::static_pointer_cast`) |
 | `qSharedPointerDynamicCast<D>(sp)` | Dynamic downcast (returns null on failure) |
 | `qSharedPointerConstCast<D>(sp)` | Const cast |
@@ -267,15 +267,20 @@ private:
 auto audioA = host.acquireAudio();  // ref = 2
 auto audioB = audioA;               // ref = 3
 audioA.reset();                     // ref = 2
-// Service destroyed only when audioB goes out of scope
+// Service destroyed only after audioB goes out of scope AND the host's own
+// reference is dropped (host.releaseAll() or host destruction)
 ```
 
 ### 3.5 Use-Case: Passing to Worker Threads
 
-A `QSharedPointer` can safely be passed to a thread-pool task via `QtConcurrent::run`. The object lives until all threads are finished.
+A `QSharedPointer` can safely be passed to thread-pool tasks, for example via `QtConcurrent::run` or `QtConcurrent::mapped`. The object lives until all threads are finished.
 
 ```cpp
 #include <QtConcurrent/QtConcurrent>
+#include <QImage>
+#include <QList>
+#include <QSharedPointer>
+#include <QString>
 
 struct ImageData {
     QImage  image;
@@ -337,9 +342,7 @@ auto button = qSharedPointerObjectCast<QPushButton>(widget);
 | `QWeakPointer<T>(sharedPtr)` | Construct from a `QSharedPointer` |
 | `toStrongRef()` / `lock()` | Promote to `QSharedPointer` (null if object gone) |
 | `isNull()` | True if the tracked object no longer exists |
-| `expired()` | Equivalent to `isNull()` |
 | `clear()` | Detach from the shared object |
-| `data()` | Unsafe raw pointer — prefer `toStrongRef()` |
 
 ### 4.3 Use-Case: Cache with Automatic Eviction
 
@@ -464,8 +467,9 @@ public:
     QByteArray readAll();
 
 private:
-    QScopedPointer<SerialPortPrivate> d_ptr;
-    Q_DECLARE_PRIVATE(SerialPort)
+    // Not named d_ptr: QObject already has its own protected d_ptr (Qt's own classes
+    // derive their private class from QObjectPrivate), so Q_DECLARE_PRIVATE is not used here.
+    QScopedPointer<SerialPortPrivate> d;
 };
 
 // serialport.cpp  — implementation
@@ -478,7 +482,7 @@ public:
 
 SerialPort::SerialPort(QObject *parent)
     : QObject(parent)
-    , d_ptr(new SerialPortPrivate)
+    , d(new SerialPortPrivate)
 {}
 
 // Destructor defined here so QScopedPointer sees complete SerialPortPrivate
@@ -512,7 +516,7 @@ dlg->exec();
 
 ### 6.1 Purpose
 
-`QScopedArrayPointer<T>` is a specialisation of `QScopedPointer` for heap-allocated arrays. It calls `delete[]` on destruction and provides `operator[]` for indexed access. In practice, prefer `std::vector` or `QList` for most use-cases; `QScopedArrayPointer` is most useful when interfacing with C APIs that return `new[]`-allocated buffers.
+`QScopedArrayPointer<T>` is a subclass of `QScopedPointer` (with the array deleter) for heap-allocated arrays. It calls `delete[]` on destruction and provides `operator[]` for indexed access. In practice, prefer `std::vector` or `QList` for most use-cases; `QScopedArrayPointer` is most useful when interfacing with C APIs that return `new[]`-allocated buffers.
 
 ### 6.2 Use-Case: Interoperating with C-Style Buffers
 
@@ -547,7 +551,10 @@ Implicit sharing (also called copy-on-write, or CoW) is a Qt-wide idiom applied 
 ### 7.2 Implementing an Implicitly Shared Value Type
 
 ```cpp
+#include <QColor>
+#include <QList>
 #include <QSharedData>
+#include <QSharedDataPointer>
 #include <QString>
 
 // Step 1: The private data class — inherits QSharedData
@@ -645,7 +652,7 @@ void sensorThread() {
     emit newReading(snap);  // passed by value — CoW ensures safety
 }
 
-// Consumer receives a detached copy — no mutex needed
+// Consumer receives a copy that shares the data (it detaches only if it writes) — no mutex needed
 void onNewReading(SensorSnapshot snap) {
     ui->tempLabel->setText(QString::number(snap.temperature()));
 }
@@ -751,10 +758,12 @@ auto session = Session::create("abc123");
 
 ### 9.2 Pattern: enable_shared_from_this Equivalent
 
-Sometimes an object needs to pass a `QSharedPointer` to itself (e.g., when registering as a listener). The safe way is to inherit from `QEnableSharedFromThis` (Qt 5.4+).
+Sometimes an object needs to pass a `QSharedPointer` to itself (e.g., when registering as a listener). The safe way is to inherit from `QEnableSharedFromThis` (available since Qt 4.6).
 
 ```cpp
 #include <QEnableSharedFromThis>
+
+class MessageBroker;  // assumed to provide addSource(QSharedPointer<DataSource>)
 
 class DataSource : public QEnableSharedFromThis<DataSource> {
 public:
@@ -774,6 +783,8 @@ src->registerWithBroker(broker);  // safe
 Modern Qt 6 code increasingly uses `std::unique_ptr` instead of `QScopedPointer` for Pimpl, since `unique_ptr` supports move semantics and integrates with standard library utilities.
 
 ```cpp
+#include <QObject>
+#include <QString>
 #include <memory>
 
 class NetworkManagerPrivate;
@@ -786,7 +797,7 @@ public:
     void connectToHost(const QString &host, quint16 port);
 
 private:
-    std::unique_ptr<NetworkManagerPrivate> d_ptr;
+    std::unique_ptr<NetworkManagerPrivate> d;
 };
 ```
 
@@ -810,7 +821,7 @@ auto sp2 = sp;  // shared ref count, ref = 2
 
 ### 9.6 Anti-Pattern: Unnecessary Shared Ownership
 
-If only one owner ever exists, use `std::unique_ptr` (or `QScopedPointer`). `QSharedPointer` has non-trivial overhead: an extra heap allocation for the control block, and atomic ref count operations on every copy/destroy.
+If only one owner ever exists, use `std::unique_ptr` (or `QScopedPointer`). `QSharedPointer` has non-trivial overhead: an extra heap allocation for the control block (unless created with `QSharedPointer<T>::create()`), and atomic ref count operations on every copy/destroy.
 
 ---
 
@@ -826,10 +837,14 @@ If only one owner ever exists, use `std::unique_ptr` (or `QScopedPointer`). `QSh
 
 ```cpp
 // Thread-safe access pattern using QSharedPointer + QMutex
+#include <QHash>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QSharedPointer>
+#include <QString>
 
 class ThreadSafeConfig {
+    struct Data { QHash<QString, QString> map; };
 public:
     ThreadSafeConfig() : d(QSharedPointer<Data>::create()) {}
 
@@ -839,17 +854,20 @@ public:
     }
     void setValue(const QString &key, const QString &val) {
         QMutexLocker lock(&m_mutex);
-        d->map[key] = val;
+        // Copy-on-write by hand: never mutate a Data object that a snapshot()
+        // may already have handed out to another thread.
+        auto fresh = QSharedPointer<Data>::create(*d);
+        fresh->map[key] = val;
+        d = fresh;
     }
 
     // Snapshot for read-only consumption by another thread
     QSharedPointer<const Data> snapshot() const {
         QMutexLocker lock(&m_mutex);
-        return d;  // cheap — just increments ref count
+        return d;  // cheap — just increments ref count; the object is never mutated afterwards
     }
 
 private:
-    struct Data { QHash<QString, QString> map; };
     QSharedPointer<Data> d;
     mutable QMutex m_mutex;
 };

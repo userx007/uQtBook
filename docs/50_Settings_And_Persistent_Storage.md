@@ -1,22 +1,6 @@
-# 50. Settings & Persistent Storage
+# 50. Settings & Persistent Storage (QSettings / Qt.labs.settings)
 
-- **Storage Backends** — platform matrix (Registry / plist / INI) with an ASCII file layout diagram
-- **Core C++ API** — construction, `setValue`/`value`, `contains`, `remove`, `allKeys`, and `sync`
-- **Scopes & Locations** — `UserScope` vs `SystemScope` with the fallback chain shown in ASCII
-- **Groups and Keys** — `beginGroup`/`endGroup` nesting with a key-tree diagram
-- **Typed Value Handling** — all common Qt types, lists, and maps via `QVariant`
-- **Widget Application Pattern** — full `MainWindow` save/restore with lifecycle ASCII diagram
-- **Custom Types** — `Q_DECLARE_METATYPE` + stream operators for arbitrary structs
-- **QML `Settings{}`** — Qt 5 and Qt 6 imports, `category`, `fileName`, and a binding-flow diagram
-- **Migration Strategies** — version-key chain, namespace separation, and backup-before-migrate, all with ASCII decision trees
-- **Thread Safety & Best Practices** — per-thread instances, mutex pattern, defensive defaults, and a what-not-to-store guide
-- **Summary** — ASCII reference table and condensed key takeaways
 
-## `QSettings` / `Qt.labs.settings`
-
-> **QSettings INI/registry/plist backends, the QML `Settings{}` type, and migration strategies for user preferences across app versions.**
-
----
 
 ## Table of Contents
 

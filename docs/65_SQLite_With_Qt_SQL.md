@@ -1,16 +1,3 @@
-Now I'll create the detailed markdown document about SQLite with Qt SQL:The document covers the full topic across 10 sections:
-
-1. **Introduction** — module overview, `.pro`/`CMake` setup
-2. **Architecture Overview** — ASCII layer diagram showing how `QSqlDatabase` sits between your code and the SQLite file, plus a connection lifecycle diagram
-3. **Opening SQLite Databases** — single & named connections, `QSQLITE_OPEN_READONLY`, PRAGMAs (WAL, foreign keys, cache), and schema initialization
-4. **QSqlQuery** — SELECT with `next()`/`value()`, INSERT/UPDATE/DELETE, and transactions with a flow diagram
-5. **Prepared Statements** — named (`:name`) and positional (`?`) placeholders, `execBatch()` for bulk inserts, and an ASCII illustration of why string interpolation is dangerous
-6. **QSqlTableModel** — setup, connecting to `QTableView`, insert/edit/delete, custom `data()` override
-7. **QSqlRelationalTableModel** — FK → display string resolution, `QSqlRelationalDelegate` for combo-box editing, `relationModel()` access
-8. **QML Integration** — `setContextProperty()`, custom `roleNames()` for named role access, `Q_INVOKABLE` refresh/filter methods, and a QML `ListView` delegate example
-9. **Error Handling** — a reusable `safeExec()` helper and `QSqlError::type()` decision tree
-10. **Summary** — ASCII reference table of all topics + key takeaways
-
 # 65. SQLite with Qt SQL (`QSqlDatabase`)
 
 ---

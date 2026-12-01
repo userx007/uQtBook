@@ -15,13 +15,13 @@
 
 ## Table of Contents
 
-1. [Introduction](#introduction)
-2. [Screen Density and devicePixelRatio](#screen-density-and-devicepixelratio)
-3. [Screen Orientation](#screen-orientation)
-4. [Layout Breakpoints with Layout.preferredWidth](#layout-breakpoints-with-layoutpreferredwidth)
-5. [Multi-Form-Factor Design Patterns](#multi-form-factor-design-patterns)
-6. [Putting It All Together – A Complete Adaptive UI](#putting-it-all-together)
-7. [Summary](#summary)
+1. [Introduction](#1-introduction)
+2. [Screen Density and devicePixelRatio](#2-screen-density-and-devicepixelratio)
+3. [Screen Orientation](#3-screen-orientation)
+4. [Layout Breakpoints with Layout.preferredWidth](#4-layout-breakpoints-with-layoutpreferredwidth)
+5. [Multi-Form-Factor Design Patterns](#5-multi-form-factor-design-patterns)
+6. [Putting It All Together – A Complete Adaptive UI](#6-putting-it-all-together--a-complete-adaptive-ui)
+7. [Summary](#7-summary)
 
 ---
 

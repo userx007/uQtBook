@@ -1,29 +1,19 @@
-Now let me create the markdown document:The document covers all four topic areas in depth across 10 sections:
-
-- **QUICK_TEST_MAIN** — the minimal one-liner C++ entry point, plus `QUICK_TEST_MAIN_WITH_SETUP` for registering C++ types and context properties before tests run.
-- **TestCase{}** — structure, lifecycle hooks (`initTestCase`, `cleanup`, etc.), test discovery rules, and data-driven testing with `_data` tables.
-- **verify() / compare()** — all assertion variants including `tryCompare` for polling async state and `fuzzyCompare` for floating-point.
-- **wait()** — fixed-delay `wait(ms)`, `waitForRendering`, `tryVerify`, and the `SignalSpy.wait` pattern for signal-driven async flows.
-- **mouseClick() / keyClick()** — full signatures, coordinate diagrams, drag gestures, right-click menus, text typing, Tab navigation, and `keySequence` for platform-aware shortcuts.
-- **Advanced patterns** — `findChild`, `createTemporaryObject`, `SignalSpy`, `skip`/`expectFail`, and a complete end-to-end integration test tying everything together.
-- **Summary table** in ASCII showing all features at a glance.
-
 # 67. Testing QML with QQuickTest
 
 ---
 
 ## Table of Contents
 
-1. [Introduction](#introduction)
-2. [Project Setup](#project-setup)
-3. [QUICK_TEST_MAIN – The C++ Entry Point](#quick_test_main)
-4. [TestCase{} in QML](#testcase-in-qml)
-5. [verify() and compare()](#verify-and-compare)
-6. [Asynchronous Testing with wait()](#wait)
-7. [Simulating Mouse Events with mouseClick()](#mouseclick)
-8. [Simulating Keyboard Events with keyClick()](#keyclick)
-9. [Advanced Patterns](#advanced-patterns)
-10. [Summary](#summary)
+1. [Introduction](#1-introduction)
+2. [Project Setup](#2-project-setup)
+3. [QUICK_TEST_MAIN – The C++ Entry Point](#3-quick_test_main--the-c-entry-point)
+4. [TestCase{} in QML](#4-testcase-in-qml)
+5. [verify() and compare()](#5-verify-and-compare)
+6. [Asynchronous Testing with wait()](#61-waitms)
+7. [Simulating Mouse Events with mouseClick()](#7-simulating-mouse-events-with-mouseclick)
+8. [Simulating Keyboard Events with keyClick()](#8-simulating-keyboard-events-with-keyclick)
+9. [Advanced Patterns](#9-advanced-patterns)
+10. [Summary](#10-summary)
 
 ---
 

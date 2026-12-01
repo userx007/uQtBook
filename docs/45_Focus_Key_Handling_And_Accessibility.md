@@ -1,19 +1,5 @@
-# 45. Focus, Key Handling & Accessibility in Qt/Qt Quick
+# 45. Focus, Key Handling & Accessibility
 
-**`focus` vs. `activeFocus`** — explains the request/confirmation distinction with an ASCII tree showing how one FocusScope can be active while the other merely remembers its focused child, plus a QML example using colour changes driven by `activeFocus`.
-
-**`FocusScope`** — shows the "scope memory" mechanism with a before/after diagram when switching tabs, a reusable `LabeledInput` component, and C++ dynamic instantiation.
-
-**`Keys.onPressed`** — documents all common handlers, illustrates the event-flow pipeline (pre-item → item → post-item → parent), provides a WASD movement example and a priority/forwarding example, plus a C++ `QObject` event filter.
-
-**`Accessible` attached property** — full property/role reference tables, an accessibility-tree ASCII diagram, a complete QML form with button/checkbox/password-field annotations, and C++ `QAccessibleInterface` querying and a custom `QQuickPaintedItem` with `accessibleRole()`.
-
-**Keyboard navigation loops** — linear vs. closed-loop ASCII diagrams, a 2D grid illustration, QML examples using both manual `forceActiveFocus()` wrapping and the `KeyNavigation` attached property, plus a C++ `FocusChainHelper` utility class.
-
-The document closes with a **complete login form** integrating all five concepts and a design checklist.
-
-
----
 
 ## Table of Contents
 
@@ -114,6 +100,7 @@ Rectangle {
 
     Rectangle {
         id: box2
+        objectName: "box2"
         x: 220; y: 60; width: 140; height: 60
         color: activeFocus ? "#a6e3a1" : "#313244"   // green when active
         border.color: activeFocus ? "white" : "transparent"
@@ -515,7 +502,7 @@ accessibility API (MSAA/UIA on Windows, AT-SPI2 on Linux, NSAccessibility on mac
 | `Accessible.focused` | bool | Mirrors activeFocus for AT |
 | `Accessible.checkable` | bool | For toggle-type controls |
 | `Accessible.checked` | bool | Current checked state |
-| `Accessible.enabled` | bool | Whether the control is enabled |
+| `Accessible.editable` | bool | Whether the text is editable |
 | `Accessible.passwordEdit` | bool | Mask text for passwords |
 | `Accessible.ignored` | bool | Exclude from AT entirely |
 
@@ -524,8 +511,8 @@ accessibility API (MSAA/UIA on Windows, AT-SPI2 on Linux, NSAccessibility on mac
 ```
 Accessible.Button       Accessible.CheckBox
 Accessible.RadioButton  Accessible.Slider
-Accessible.SpinBox      Accessible.TextField
-Accessible.TextEdit     Accessible.ComboBox
+Accessible.SpinBox      Accessible.EditableText
+Accessible.ComboBox     Accessible.PushButton
 Accessible.List         Accessible.ListItem
 Accessible.Table        Accessible.ColumnHeader
 Accessible.RowHeader    Accessible.Link
@@ -544,7 +531,7 @@ Accessible.Pane         Accessible.Grouping
   |  | Rectangle     |  |       |    State: enabled, focusable |
   |  |  (button)     |  |       |    Description: "Saves file" |
   |  +---------------+  |       |                              |
-  |  +---------------+  |       |  TextField: "Search"         |
+  |  +---------------+  |       |  EditableText: "Search"      |
   |  | TextInput     |  |       |    State: enabled, editable  |
   |  +---------------+  |       +------------------------------+
   +---------------------+
@@ -716,10 +703,9 @@ public:
         if (m_label != l) { m_label = l; emit labelChanged(); }
     }
 
-    // Called by Qt accessibility subsystem
-    QAccessible::Role accessibleRole() const override {
-        return QAccessible::Button;
-    }
+    // Note: QQuickItem has no virtual accessibleRole(). The role is supplied either from QML
+    // (Accessible.role: Accessible.Button) or by a QAccessibleInterface registered through
+    // QAccessible::installFactory() for this class.
 
 Q_SIGNALS:
     void labelChanged();
@@ -747,7 +733,7 @@ private:
 
 Without explicit wiring, Tab/Shift+Tab traversal follows document order, which may be
 counter-intuitive for non-linear layouts (e.g., circular control groups, modals, toolbars).
-Qt Quick provides two complementary mechanisms:
+Qt Quick provides three complementary mechanisms:
 
 1. **Automatic chaining** via `KeyNavigation` attached property
 2. **Manual override** via `nextItemInFocusChain()` / `forceActiveFocus()`
@@ -813,31 +799,23 @@ Window {
         anchors.centerIn: parent
         spacing: 16
 
-        FocusBox { id: f1; label: "Field 1"; focus: true  }
-        FocusBox { id: f2; label: "Field 2" }
-        FocusBox { id: f3; label: "Field 3" }
-        FocusBox { id: f4; label: "OK"      }
-    }
-
-    // ── Wire Tab / Shift+Tab in a closed loop ──────────────────
-    Keys.forwardTo: [f1, f2, f3, f4]   // let window distribute events
-
-    // Intercept Tab on last item -> wrap to first
-    Component.onCompleted: {
-        [f1, f2, f3, f4].forEach(function(item) {
-            item.Keys.onTabPressed = function(event) {
-                var chain = [f1, f2, f3, f4]
-                var idx   = chain.indexOf(item)
-                chain[(idx + 1) % chain.length].forceActiveFocus(Qt.TabFocusReason)
-                event.accepted = true
-            }
-            item.Keys.onBacktabPressed = function(event) {
-                var chain = [f1, f2, f3, f4]
-                var idx   = chain.indexOf(item)
-                chain[(idx + 3) % chain.length].forceActiveFocus(Qt.BacktabFocusReason)
-                event.accepted = true
-            }
-        })
+        // Tab / Shift+Tab wired in a closed loop: the last item wraps to the first
+        FocusBox {
+            id: f1; label: "Field 1"; focus: true
+            KeyNavigation.tab: f2;      KeyNavigation.backtab: f4
+        }
+        FocusBox {
+            id: f2; label: "Field 2"
+            KeyNavigation.tab: f3;      KeyNavigation.backtab: f1
+        }
+        FocusBox {
+            id: f3; label: "Field 3"
+            KeyNavigation.tab: f4;      KeyNavigation.backtab: f2
+        }
+        FocusBox {
+            id: f4; label: "OK"
+            KeyNavigation.tab: f1;      KeyNavigation.backtab: f3
+        }
     }
 }
 ```
@@ -859,6 +837,7 @@ Window {
         columns: 3; rows: 3; spacing: 12
 
         Repeater {
+            id: rep
             model: ["A","B","C","D","E","F","G","H","I"]
             Rectangle {
                 id: cell
@@ -870,6 +849,12 @@ Window {
                 border.width: 2; radius: 6
                 focus: index === 0
 
+                // 3 columns; every direction wraps around at the edges
+                KeyNavigation.right: rep.itemAt(index % 3 === 2 ? index - 2 : index + 1)
+                KeyNavigation.left:  rep.itemAt(index % 3 === 0 ? index + 2 : index - 1)
+                KeyNavigation.down:  rep.itemAt((index + 3) % 9)
+                KeyNavigation.up:    rep.itemAt((index + 6) % 9)
+
                 Text {
                     anchors.centerIn: parent
                     text: parent.modelData
@@ -878,18 +863,6 @@ Window {
                 }
             }
         }
-    }
-
-    // Wire navigation after all children are created
-    Component.onCompleted: {
-        var cells = []
-        // Collect the 9 Rectangle items (skip the Grid and Repeater)
-        for (var i = 0; i < contentItem.children.length; ++i)
-            cells.push(/* ... collected via objectName in real code */)
-
-        // For brevity – a real implementation iterates the grid's children
-        // and sets KeyNavigation.right/left/up/down on each cell,
-        // with wrapping at edges.
     }
 }
 ```
@@ -1071,10 +1044,8 @@ public:
     void setText(const QString &t)  { m_text = t; emit textChanged(); update(); }
     void setChecked(bool c)         { m_checked = c; emit checkedChanged(); update(); }
 
-    // Accessibility
-    QAccessible::Role accessibleRole() const override {
-        return QAccessible::CheckBox;
-    }
+    // Accessibility: set Accessible.role: Accessible.CheckBox on the QML instance
+    // (QQuickItem has no virtual accessibleRole()).
 
     void paint(QPainter *p) override {
         p->setRenderHint(QPainter::Antialiasing);
@@ -1302,12 +1273,16 @@ Window {
             id: userField
             label: "Username:"
             focus: true     // first focus scope active on startup
+            KeyNavigation.tab: passField
+            KeyNavigation.backtab: loginBtn
         }
 
         Field {
             id: passField
             label: "Password:"
             echoMode: TextInput.Password
+            KeyNavigation.tab: cancelBtn
+            KeyNavigation.backtab: userField
         }
 
         Row {
@@ -1317,6 +1292,8 @@ Window {
             Btn {
                 id: cancelBtn
                 label: "Cancel"
+                KeyNavigation.tab: loginBtn
+                KeyNavigation.backtab: passField
                 onClicked: Qt.quit()
             }
 
@@ -1324,30 +1301,18 @@ Window {
                 id: loginBtn
                 label: "Login"
                 primary: true
+                KeyNavigation.tab: userField      // wrap: closes the loop
+                KeyNavigation.backtab: cancelBtn
                 onClicked: console.log("Login:", userField.text)
             }
         }
     }
 
-    // ── Closed Tab-navigation loop across the four focus points ─
-    Component.onCompleted: {
-        var stops = [userField, passField, cancelBtn, loginBtn]
-
-        stops.forEach(function(item, i) {
-            item.Keys.onTabPressed = function(ev) {
-                stops[(i + 1) % stops.length].forceActiveFocus(Qt.TabFocusReason)
-                ev.accepted = true
-            }
-            item.Keys.onBacktabPressed = function(ev) {
-                stops[(i + stops.length - 1) % stops.length]
-                    .forceActiveFocus(Qt.BacktabFocusReason)
-                ev.accepted = true
-            }
-        })
-    }
-
     // Escape closes the window
-    Keys.onEscapePressed: Qt.quit()
+    Shortcut {
+        sequence: "Escape"
+        onActivated: Qt.quit()
+    }
 }
 ```
 
@@ -1363,7 +1328,7 @@ Window {
 | **`Keys`** | Attached property providing per-key handlers (`onPressed`, `onReturnPressed`, etc.); supports priority ordering (before/after item) and event forwarding |
 | **`Accessible`** | Attached property annotating items with semantic roles, names, states, and actions for screen readers and other assistive technologies |
 | **Navigation loops** | Achieved via `KeyNavigation` attached property for explicit directional wiring, or manually with `forceActiveFocus()` and modulo arithmetic to wrap Tab/Shift+Tab |
-| **C++ API** | `QQuickItem::forceActiveFocus()`, `activeFocusOnTab()`, `keyPressEvent()`, `focusInEvent()`, `accessibleRole()` provide complete programmatic control |
+| **C++ API** | `QQuickItem::forceActiveFocus()`, `activeFocusOnTab()`, `keyPressEvent()`, `focusInEvent()` provide complete programmatic control |
 
 ### Design Checklist
 
@@ -1381,5 +1346,5 @@ Window {
 
 ---
 
-*Qt version referenced: Qt 6.x / Qt Quick 2.15*
+*Qt version referenced: Qt 6.x*
 *C++ standard: C++17*

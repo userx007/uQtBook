@@ -1,19 +1,8 @@
 # 52. QtConcurrent & Thread Pool
 
-- **Architecture Overview** — ASCII diagram showing how `QtConcurrent`, `QFuture`, `QFutureWatcher`, and `QThreadPool` relate to each other and to the GUI thread.
-- **QThreadPool** — configuring thread count, expiry, priority, and submitting raw `QRunnable` tasks.
-- **QtConcurrent::run()** — four variants: plain function, lambda, member function, and custom pool.
-- **map() / mapped()** — in-place vs. copy transforms with ASCII data-flow diagram showing parallel dispatch.
-- **mappedReduced()** — parallel map + sequential reduce, with sum-of-squares and word-frequency examples plus reduce ordering options.
-- **QFuture\<T\>** — state machine diagram, full API reference, and Qt 6 `.then()` continuations.
-- **QFutureWatcher\<T\>** — signal table and a complete `QWidget`-based example wiring progress bar, label, and button to watcher signals.
-- **Progress & Result Notification** — the canonical GUI pattern with ASCII sequence diagram and a `QProgressDialog` example with cancellation support.
-- **Advanced Patterns** — pipeline chaining, multi-task barrier, and throttled background pool.
-- **Error Handling** — exception propagation across threads, `QException` subclassing.
-- **Summary** — ASCII quick-reference table plus six key takeaways.
-
 
 ## Table of Contents
+
 
 1. [Introduction](#introduction)
 2. [Architecture Overview](#architecture-overview)

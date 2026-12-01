@@ -1,22 +1,5 @@
 # 20. QML Scoping & Context
 
-**What's included:**
-
-- **Lexical vs. Dynamic Scope** — side-by-side comparison table, ASCII tree showing how the lexical look-up chain walks up through parent objects
-- **`id` Look-Up** — resolution priority ladder (numbered 1–6), cross-file boundary rules with code examples
-- **QQmlContext & Context Properties** — C++ API overview, simple injection example with `setContextProperty`
-- **rootContext Injection** — a full working `UserService` C++ class (header + implementation + main.cpp + QML consumer), plus an ASCII architecture diagram showing the C++↔QML boundary
-- **Context Chain Inheritance** — child context creation, shadowing behaviour illustrated with an ASCII chain diagram
-- **Pitfalls** — all five major dangers (typo names, hidden coupling, testing pain, shadowing, lifetime mismatch) each with code examples and a summary table
-- **Best Practices** — `QML_ELEMENT`/`QML_SINGLETON` pattern (Qt 5 and Qt 6 style), `Q_PROPERTY` `NOTIFY` correctness, a head-to-head comparison table
-- **Summary** — decision guide in ASCII box form
-
-> **Qt / QML Series — Chapter 20**
-> Lexical vs. dynamic scope, id look-up, QQmlContext properties,
-> rootContext injection, and the pitfalls of context-property-based architecture.
-
----
-
 ## Table of Contents
 
 1. [Introduction](#1-introduction)
@@ -62,14 +45,18 @@ both layers is essential for writing maintainable Qt applications.
 based on where the code is written — not where it is called from. This is
 the same rule used by C++ and ES6 `let`/`const`.
 
-In QML every object creates a new scope. Inner objects can see outer
-objects' properties; outer objects cannot see inner objects' properties.
+In QML, a binding sees (a) the properties of the object it belongs to,
+(b) the `id`s declared in the same component document, and (c) the
+properties of that document's **root object**. It does *not* see the
+properties of arbitrary ancestor objects by bare name — an intermediate
+`Item` that is not the root must be reached through its `id` or `parent`.
+Outer objects cannot see inner objects' properties by bare name either.
 
 ### 2.1 Example — Basic Lexical Scope
 
 ```qml
 // LexicalDemo.qml
-import QtQuick 2.15
+import QtQuick
 
 Rectangle {
     id: root
@@ -83,7 +70,8 @@ Rectangle {
         id: inner
 
         Text {
-            // Resolves lexically: walks up to Rectangle -> finds 'greeting'
+            // Resolves via the component scope: 'greeting' is a property of
+            // the document's root object (Rectangle) -> found
             text: greeting          // ✓  "Hello from root"
             color: "steelblue"
         }
@@ -109,10 +97,11 @@ Rectangle {
       └── Text
           └── text: greeting
                       │
-                      │  Lexical look-up chain:
-                      │  1. Text scope        → not found
-                      │  2. Item scope        → not found
-                      └──3. Rectangle scope  → FOUND ✓
+                      │  Look-up:
+                      │  1. Text (scope object)  → not found
+                      │  2. ids of the document  → not found
+                      └──3. Root object (Rectangle) → FOUND ✓
+                         (the intermediate Item is NOT searched)
 ```
 
 ---
@@ -163,7 +152,7 @@ are declared.
 
 ```qml
 // ParentView.qml
-import QtQuick 2.15
+import QtQuick
 
 Rectangle {
     id: parentRect    // visible inside ParentView.qml only
@@ -178,7 +167,7 @@ Rectangle {
 
 ```qml
 // ChildComponent.qml
-import QtQuick 2.15
+import QtQuick
 
 Rectangle {
     id: childRoot                     // scoped to this file
@@ -197,12 +186,14 @@ Rectangle {
 ```
   Name look-up order for a binding expression:
   ┌────────────────────────────────────────────────────────┐
-  │  1. Local object's own properties                      │
-  │  2. Enclosing QML object properties (lexical chain)    │
-  │  3. id of any object in the same component document    │
-  │  4. Context properties (QQmlContext)                   │
-  │  5. Attached properties                                │
+  │  1. Local JS variables (declared inside the binding)   │
+  │  2. id of any object in the same component document    │
+  │  3. Properties of the binding's own (scope) object     │
+  │  4. Root object properties of the component document   │
+  │  5. Context properties (QQmlContext chain)             │
   │  6. Global JS (Math, Date, etc.)                       │
+  │  (attached properties/types use qualified names, e.g.  │
+  │   Layout.fillWidth, and are not part of this chain)    │
   └────────────────────────────────────────────────────────┘
          Higher priority  ────────────────►  Lower priority
 ```
@@ -254,8 +245,8 @@ int main(int argc, char *argv[])
 
 ```qml
 // main.qml
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 
 ApplicationWindow {
     visible: true
@@ -371,8 +362,8 @@ int main(int argc, char *argv[])
 
 ```qml
 // main.qml
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 
 ApplicationWindow {
     visible: true; width: 480; height: 300
@@ -502,7 +493,7 @@ applications.
 ### 8.1 Pitfall 1 — Stringly-Typed Names
 
 Context property names are plain strings. The engine cannot verify them
-at compile time. A typo silently produces `undefined`.
+at compile time. A typo is only detected at run time.
 
 ```cpp
 // C++ — sets "userServiice" (typo)
@@ -511,8 +502,10 @@ engine.rootContext()->setContextProperty("userServiice", &svc);
 
 ```qml
 // QML — references "userService" (correct spelling)
-// Result: undefined — no error, no warning by default!
-text: userService.userName   // silent failure
+// Result: the binding fails at run time with
+// "ReferenceError: userService is not defined" (a console warning,
+// not a compile-time error) and the Text stays empty.
+text: userService.userName
 ```
 
 **Detection approach:**
@@ -613,7 +606,7 @@ engine.rootContext()->setContextProperty("userService", service);
   ┌─────────────────────┬──────────────────────────────────────────┐
   │ Pitfall             │ Consequence                              │
   ├─────────────────────┼──────────────────────────────────────────┤
-  │ Typo in name        │ Silent undefined, hard to debug          │
+  │ Typo in name        │ Run-time ReferenceError only             │
   │ Hidden coupling     │ QML files are not self-documenting       │
   │ Testing difficulty  │ Full C++ setup needed for unit tests     │
   │ Name shadowing      │ Wrong data used silently in child ctx    │
@@ -633,7 +626,7 @@ QML engine. The QML file then imports them explicitly — making
 dependencies visible and enabling tooling support.
 
 ```cpp
-// main.cpp  — type registration (Qt 5 style)
+// main.cpp  — function-based registration (older style, still available in Qt 6)
 #include <QQmlEngine>
 #include "userservice.h"
 
@@ -647,8 +640,8 @@ qmlRegisterSingletonType<UserService>(
 ```
 
 ```cpp
-// Qt 6 style — preferred from Qt 6.0 onward
-// In userservice.h, add the QML_ELEMENT macro:
+// Declarative registration — preferred in Qt 6 (needs qt_add_qml_module with
+// URI com.example.services in CMake and #include <QtQml/qqmlregistration.h>):
 class UserService : public QObject
 {
     Q_OBJECT
@@ -660,8 +653,8 @@ class UserService : public QObject
 
 ```qml
 // Widget.qml  — explicit, self-documenting import
-import QtQuick 2.15
-import com.example.services 1.0    // ← dependency is visible!
+import QtQuick
+import com.example.services    // ← dependency is visible!
 
 Text {
     text: UserService.userName     // ← type-checked by Qt Creator
@@ -714,7 +707,7 @@ engine.rootContext()->setContextProperty("app",    &appController);
   Invisible in QML file             Visible via import
   No tooling support                Full IDE completion
   Hard to unit-test                 Easy to mock/inject
-  Risk of silent undefined          Compile-time checking (Qt6)
+  Run-time ReferenceError on typos  Static checking (qmllint, Qt 6)
   Fine for 1-2 global singletons    Preferred for everything else
 ```
 
@@ -724,8 +717,9 @@ engine.rootContext()->setContextProperty("app",    &appController);
 
 QML uses a **two-layer scoping model**:
 
-**Lexical scope** mirrors the QML object tree. Each object can access
-properties of its ancestors. The `id` mechanism gives named references
+**Lexical (component) scope** follows the QML document structure: a
+binding sees its own object, the `id`s of the document and the document's
+root object. The `id` mechanism gives named references
 within a single component document and takes priority over context
 look-up. Ids are not visible across component boundaries — a deliberate
 encapsulation boundary.
@@ -737,7 +731,7 @@ of a `QQmlApplicationEngine` is the most common injection point, making
 objects available application-wide.
 
 **Context properties are powerful but dangerous** at scale. Their key
-weaknesses are stringly-typed names (silent failures on typos), hidden
+weaknesses are stringly-typed names (typos only surface as run-time warnings), hidden
 coupling (dependencies invisible in the QML file), poor testability
 (full C++ setup required), lifetime hazards (dangling pointers on early
 destruction), and uncontrolled shadowing in child contexts.

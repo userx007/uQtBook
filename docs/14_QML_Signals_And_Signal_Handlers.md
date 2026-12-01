@@ -21,7 +21,7 @@
 4. [on\<Signal\> Handlers](#onsignal-handlers)
 5. [The Connections{} Element](#the-connections-element)
 6. [connect() from JavaScript](#connect-from-javascript)
-7. [C++ Integration: Exposing Signals to QML](#cpp-integration-exposing-signals-to-qml)
+7. [C++ Integration: Exposing Signals to QML](#c-integration-exposing-signals-to-qml)
 8. [Signal Parameters & Return Values](#signal-parameters--return-values)
 9. [Signal Chaining & Propagation](#signal-chaining--propagation)
 10. [Common Patterns & Best Practices](#common-patterns--best-practices)

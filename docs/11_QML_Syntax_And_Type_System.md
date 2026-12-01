@@ -1,16 +1,3 @@
-The document covers all requested aspects across 9 sections:
-
-- **Object Declarations** — syntax, the runtime object tree, and how the engine maps type names to C++ constructors
-- **Property Definitions** — built-in, custom, alias, default, read-only, and change handlers with `onXxxChanged`
-- **Attached Properties** — the side-car `QObject` mechanism with a full custom `Badge` C++ implementation
-- **Grouped Properties** — inline vs. block syntax, and how to implement a `Q_GADGET` value type as a property group
-- **Type System** — value types vs. object types table, sequences, enumerations
-- **Parser→C++ Pipeline** — the six-stage flow from `.qml` source to live `QObject` tree (ASCII diagram)
-- **Registration** — `QML_ELEMENT` / `QML_SINGLETON` (Qt 6) and legacy `qmlRegisterType<T>()` (Qt 5)
-- **Bindings & Q_PROPERTY** — how signals drive the binding engine, common pitfalls (broken bindings via `=`)
-- **End-to-End Example** — `TemperatureModel` combining all concepts with `CMakeLists.txt`
-- **Summary** — full ASCII quick-reference table of every syntax rule
-
 # 11. QML Syntax & Type System
 
 > **Qt / QML Series — Chapter 11**

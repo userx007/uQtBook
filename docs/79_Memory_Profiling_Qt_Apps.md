@@ -17,16 +17,16 @@
 
 ## Table of Contents
 
-1. [Introduction](#introduction)
-2. [Why Qt Apps Need Special Attention](#why-qt-apps-need-special-attention)
-3. [Tool Overview](#tool-overview)
-4. [Heaptrack — Heap Allocation Flamegraphs](#heaptrack)
-5. [Valgrind Massif — Peak Memory Profiling](#valgrind-massif)
-6. [Valgrind Memcheck — Leak Detection](#valgrind-memcheck)
-7. [Qt's Internal Pool Allocators](#qts-internal-pool-allocators)
-8. [Practical C++ Examples](#practical-c-examples)
-9. [Interpreting Results](#interpreting-results)
-10. [Summary](#summary)
+1. [Introduction](#1-introduction)
+2. [Why Qt Apps Need Special Attention](#2-why-qt-apps-need-special-attention)
+3. [Tool Overview](#3-tool-overview)
+4. [Heaptrack — Heap Allocation Flamegraphs](#4-heaptrack--heap-allocation-flamegraphs)
+5. [Valgrind Massif — Peak Memory Profiling](#5-valgrind-massif--peak-memory-profiling)
+6. [Valgrind Memcheck — Leak Detection](#6-valgrind-memcheck--leak-detection)
+7. [Qt's Internal Pool Allocators](#7-qts-internal-pool-allocators)
+8. [Practical C++ Examples](#8-practical-c-examples)
+9. [Interpreting Results](#9-interpreting-results)
+10. [Summary](#10-summary)
 
 ---
 

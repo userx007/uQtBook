@@ -1,4 +1,4 @@
-# Building custom controls in Qt6 / QML
+# 105. Building Custom Controls in Qt6 / QML
 ## From nothing to a production-ready widget
 
 ---

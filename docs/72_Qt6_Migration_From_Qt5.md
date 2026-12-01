@@ -1,4 +1,4 @@
-# Qt 6 Migration from Qt 5
+# 72. Qt 6 Migration from Qt 5
 
 - **Removed APIs** — `QLinkedList` → `QList`/`std::list`, `QRegExp` → `QRegularExpression` with API mapping tables, and the complete high-DPI attribute removal story with a before/after table.
 - **Signals & Slots** — macro vs pointer-to-member vs lambda syntax, handling overloaded signals with `qOverload`, and a complete custom `QObject` subclass example.

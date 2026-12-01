@@ -1,12 +1,12 @@
-## Qt6 Smart Pointers
+# 101. Qt Smart Pointers (Quick Guide)
 
-Qt provides its own smart pointers alongside (and sometimes instead of) the standard library ones. Here's a practical breakdown:
+Qt provides its own smart pointers alongside (and sometimes instead of) the standard library ones. Here's a practical breakdown. (For the detailed reference with patterns and thread-safety tables, see [Qt6 Smart Pointers Reference](102_Qt6_Smart_Pointers_Reference.md).)
 
 ---
 
-### Qt-Owned Object Pointers
+## Observing QObjects Safely
 
-#### `QPointer<T>` — weak observer for `QObject`s
+### `QPointer<T>` — weak observer for `QObject`s
 Automatically nullified when the pointed-to `QObject` is destroyed. Does **not** own the object.
 
 ```cpp
@@ -22,9 +22,9 @@ Use when you hold a non-owning reference to a `QObject` and need to detect its d
 
 ---
 
-### Shared Ownership
+## Shared Ownership
 
-#### `QSharedPointer<T>` — like `std::shared_ptr`
+### `QSharedPointer<T>` — like `std::shared_ptr`
 Reference-counted, thread-safe ref count, owns the object.
 
 ```cpp
@@ -33,7 +33,7 @@ QSharedPointer<Config> copy = config; // ref count = 2
 // Deleted when last QSharedPointer goes out of scope
 ```
 
-#### `QWeakPointer<T>` — like `std::weak_ptr`
+### `QWeakPointer<T>` — like `std::weak_ptr`
 Non-owning observer of a `QSharedPointer`. Must be promoted before use.
 
 ```cpp
@@ -46,9 +46,9 @@ if (auto locked = weak.toStrongRef()) {
 
 ---
 
-### Exclusive Ownership
+## Exclusive Ownership
 
-#### `QScopedPointer<T>` — like a simpler `std::unique_ptr`
+### `QScopedPointer<T>` — like a simpler `std::unique_ptr`
 Owns the object, non-copyable, non-movable (unlike `unique_ptr`).
 
 ```cpp
@@ -57,7 +57,7 @@ QScopedPointer<QFile> file(new QFile("data.txt"));
 // Cannot be moved — use std::unique_ptr if you need transfer
 ```
 
-#### `QScopedArrayPointer<T>` — scoped owner of a heap array
+### `QScopedArrayPointer<T>` — scoped owner of a heap array
 Like `QScopedPointer` but calls `delete[]`.
 
 ```cpp
@@ -67,9 +67,9 @@ buf[0] = 'A'; // supports operator[]
 
 ---
 
-### Shared Data / Copy-on-Write
+## Shared Data / Copy-on-Write
 
-#### `QSharedDataPointer<T>` + `QSharedData`
+### `QSharedDataPointer<T>` + `QSharedData`
 Implements **implicit sharing** (Qt's copy-on-write idiom). `T` must inherit `QSharedData`.
 
 ```cpp
@@ -91,12 +91,12 @@ MyData b = a; // shallow copy — shares data
 b.setName("x"); // detaches here, a is unaffected
 ```
 
-#### `QExplicitlySharedDataPointer<T>`
+### `QExplicitlySharedDataPointer<T>`
 Like `QSharedDataPointer` but does **not** auto-detach on non-const access — you call `detach()` manually for more control.
 
 ---
 
-### Quick Comparison
+## Quick Comparison
 
 | Pointer | Ownership | `QObject`? | Std equivalent |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Like `QSharedDataPointer` but does **not** auto-detach on non-const access — y
 
 ---
 
-### Practical Advice
+## Practical Advice
 
 - **Prefer `std::unique_ptr` / `std::shared_ptr`** for non-`QObject` types — they compose better with modern C++ and STL.
 - **Use `QPointer`** whenever you store a raw `QObject*` that you don't own (e.g. child widgets) and need null-safety.

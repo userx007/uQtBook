@@ -1,26 +1,5 @@
 # 46. State Machine Framework (Qt SCXML / QStateMachine)
 
-**C++ API (`QStateMachine` family)**
-- `QStateMachine` lifecycle (`start()` → running → `finished()`)
-- `QState` with `assignProperty()` and entry/exit signal actions
-- `QSignalTransition` with custom guard conditions via `eventTest()`
-- `QEventTransition` for `QEvent`-driven transitions
-- `QFinalState` — both top-level and nested (inner completion)
-- Hierarchical, parallel, and history states with ASCII diagrams
-
-**Qt SCXML Module**
-- SCXML XML format with `<state>`, `<transition>`, `<onentry>`, `<send>`, `<assign>`
-- Compile-time generation via `qt_add_statecharts()` CMake
-- Runtime dynamic loading via `QScxmlStateMachine::fromFile()`
-- ECMAScript data model with guards and retry counters
-
-**QML Declarative API**
-- `State` + `PropertyChanges` + animated `Transition`
-- `StateGroup` for multiple orthogonal state dimensions
-- `StateMachineLoader` to connect SCXML machines to QML bindings
-
-Three practical examples — traffic light, TCP connection manager, and SCXML order processing — all with ASCII state diagrams illustrating the flow.
-
 
 ## Table of Contents
 

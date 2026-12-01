@@ -6,7 +6,7 @@
 - **Section 5** — All five connection types with ASCII thread-timeline diagrams for `DirectConnection`, `QueuedConnection`, and `BlockingQueuedConnection`, plus the runtime decision logic for `AutoConnection`.
 - **Section 6** — Thread affinity deep-dive with `moveToThread()` worker pattern and the full ASCII cross-thread flow.
 - **Sections 7–9** — Disconnection strategies, overload disambiguation with `qOverload<>()`, signal-to-signal chaining, and `QMetaObject::Connection` lifetime management.
-- **Section 10** — Pitfall table covering 7 common mistakes with symptoms and fixes.
+- **Section 10** — Pitfall table covering 8 common mistakes with symptoms and fixes.
 - **Section 11** — Compact ASCII summary of all core concepts and a quick decision guide for choosing connection types.
 
 > **Qt's publish-subscribe system** — the backbone of all inter-object communication in Qt.  
@@ -228,9 +228,13 @@ QObject::connect(a, &Counter::thresholdReached,
 **The compiler catches mistakes immediately:**
 
 ```cpp
-// This does NOT compile — argument type mismatch
-QObject::connect(a, &Counter::valueChanged,   // signal: int
-                 b, &Counter::reset);         // slot:   void()  ← error
+// This does NOT compile — the slot needs more arguments than the signal provides
+// (assume a hypothetical slot  void Counter::setRange(int lo, int hi))
+QObject::connect(a, &Counter::valueChanged,   // signal: (int)
+                 b, &Counter::setRange);      // slot:   (int, int)  ← static_assert error
+
+// Note: connecting to a slot with FEWER parameters (e.g. &Counter::reset, void())
+// is fine — extra signal arguments are simply dropped.
 ```
 
 ### 4.3 Lambda / Functor Connections
@@ -283,7 +287,7 @@ Qt::ConnectionType  (enum values)
 | AutoConnection      = 0   |  ← default
 | DirectConnection    = 1   |
 | QueuedConnection    = 2   |
-| BlockingQueuedConnection  |
+| BlockingQueuedConn. = 3   |
 | UniqueConnection    = 0x80|  ← flag, OR'd with any of the above
 +---------------------------+
 ```
@@ -335,11 +339,14 @@ QObject::connect(workerThread, &Worker::resultReady,
 Use when: sender and receiver are in **different threads** and you do not need to wait for
 the result.
 
-> **Requirement:** All signal arguments must be registered with `qRegisterMetaType<T>()` if
-> they are not built-in Qt types, because arguments are copied and stored in an event.
+> **Requirement:** Signal arguments are copied and stored in an event, so their types must be
+> known to the meta-type system. In Qt 6 this happens automatically for the pointer-to-member
+> `connect()` syntax (the type just has to be a complete, copyable type). Explicit
+> `qRegisterMetaType<T>()` is still needed for the string-based `SIGNAL()`/`SLOT()` syntax and
+> for `QMetaObject::invokeMethod()` calls that refer to the type by name.
 
 ```cpp
-// Register a custom type for use in queued connections
+// Register a custom type for use with string-based queued connections
 qRegisterMetaType<MyStruct>("MyStruct");
 ```
 
@@ -580,9 +587,9 @@ struct SensorData {
     double pressure;
     QDateTime timestamp;
 };
-Q_DECLARE_METATYPE(SensorData)   // ← enables use in QVariant and queued connections
+Q_DECLARE_METATYPE(SensorData)   // ← optional in Qt 6 (needed only for incomplete/forward-declared types)
 
-// In main() or before first cross-thread use:
+// Only needed for string-based connections (SIGNAL/SLOT) across threads:
 qRegisterMetaType<SensorData>("SensorData");
 
 // Signal declaration
@@ -637,8 +644,8 @@ private:
 | Missing Q_OBJECT          | moc not generated,  | Add Q_OBJECT   |
 |                           | signal/slot fails   | macro          |
 +------------------------------------------------------------------+
-| Unregistered metatype     | QueuedConnection    | qRegisterMeta  |
-| (custom type, queued)     | silently dropped    | Type<T>()      |
+| Unregistered metatype     | String-based queued | qRegisterMeta  |
+| (custom type, queued)     | connect() fails/warn| Type<T>()      |
 +------------------------------------------------------------------+
 | BlockingQueued, same      | Deadlock            | Use Direct or  |
 | thread                    |                     | Auto instead   |

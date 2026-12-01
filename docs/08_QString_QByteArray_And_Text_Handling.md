@@ -17,15 +17,15 @@ All graphics are ASCII art diagrams as requested.
 
 ## Table of Contents
 
-1. [Overview](#overview)
-2. [Unicode Internals](#unicode-internals)
-3. [QString – The Qt String Class](#qstring)
-4. [QByteArray – Raw Byte Buffers](#qbytearray)
-5. [Encoding Conversions & Pitfalls](#encoding-conversions)
-6. [QStringView – Zero-Copy Reads](#qstringview)
-7. [Text Formatting: arg() vs std::format](#text-formatting)
-8. [Practical Code Examples](#practical-code-examples)
-9. [Summary](#summary)
+1. [Overview](#1-overview)
+2. [Unicode Internals](#2-unicode-internals)
+3. [QString – The Qt String Class](#3-qstring--the-qt-string-class)
+4. [QByteArray – Raw Byte Buffers](#4-qbytearray--raw-byte-buffers)
+5. [Encoding Conversions & Pitfalls](#5-encoding-conversions--pitfalls)
+6. [QStringView – Zero-Copy Reads](#using-qstringview)
+7. [Text Formatting: arg() vs std::format](#7-text-formatting-arg-vs-stdformat)
+8. [Practical Code Examples](#8-practical-code-examples)
+9. [Summary](#9-summary)
 
 ---
 

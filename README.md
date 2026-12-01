@@ -1,4 +1,4 @@
-# Qt / QML — 100 Topics Every Senior Engineer Must Know
+# Qt / QML — 105 Topics Every Senior Engineer Must Know
 
 ---
 
@@ -370,7 +370,7 @@ Structuring large Qt/QML codebases: feature-based module layout, CMake component
 
 ---
 
-## Miscelaneous
+## Miscellaneous
 
 [101. **Qt Smart Pointers**](docs/101_Qt_Smart_Pointers.md)<br>
 [102. **Qt6 Smart Pointers Reference**](docs/102_Qt6_Smart_Pointers_Reference.md)<br>

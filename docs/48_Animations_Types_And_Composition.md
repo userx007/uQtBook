@@ -1,17 +1,4 @@
-Now I'll create the detailed markdown document about Qt Animations:The document covers all eight animation types with the following structure for each:
-
-- **PropertyAnimation** — the universal baseline; any animatable QML property, with both QML and C++ examples and an ASCII easing timeline.
-- **NumberAnimation** — numeric-optimised; shows custom `Q_PROPERTY` in C++ and an ASCII easing comparison chart (Linear / OutBounce / InOutElastic).
-- **ColorAnimation** — RGBA interpolation; includes a C++ `QPropertyAnimation` pattern for a custom `QColor` property and an ASCII RGB-change diagram.
-- **PathAnimation** — motion along cubic-Bézier paths; includes the C++ `QVariantAnimation`+`QPainterPath::pointAtPercent` workaround and an ASCII path shape.
-- **SequentialAnimation** — step-chaining with `PauseAnimation`; both QML and C++ (`QSequentialAnimationGroup`) with an ASCII timeline ruler.
-- **ParallelAnimation** — simultaneous effects; C++ `QParallelAnimationGroup` and an ASCII multi-lane timeline showing differing durations.
-- **Animator types** — scene-graph-thread animation (`OpacityAnimator`, `XAnimator`, etc.); architecture diagram showing main-thread bypass to GPU.
-- **SmoothedAnimation / SpringAnimation** — physics-style followers; ASCII oscillation and damping-comparison diagrams.
-
-The document closes with a full C++ backend integration example and a summary reference table.
-
-# 48. Qt Animations: Types & Composition
+# 48. Animations: Types & Composition
 
 ---
 

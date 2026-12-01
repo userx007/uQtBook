@@ -935,4 +935,3 @@ Key Class Relationships
 | Flatten tree to list             | Custom `QAbstractProxyModel`           |
 | Built-in sorting/filtering       | `QSortFilterProxyModel`                |
 | QML tree (Qt 6.3+)               | `TreeView` + `TreeViewDelegate`        |
-```

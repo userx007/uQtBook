@@ -1,19 +1,5 @@
 # 47. QML State & Transitions
 
-1. **Overview** — what the system is and a reference table of all key elements
-2. **Core Concepts** — how `states`/`state` work and why `PropertyChanges` is safe for bindings
-3. **State{} Element** — detailed coverage of `PropertyChanges`, `AnchorChanges`, and `ParentChange`, each with a complete working QML example
-4. **Transition{} Element** — `NumberAnimation`, `SequentialAnimation`, and `ParallelAnimation` with practical examples (traffic light, notification banner, card flip)
-5. **State Machine Architecture** — `StateGroup` and the `when:` conditional activation pattern
-6. **C++ Integration** — exposing a `Q_PROPERTY` to drive QML states, plus a `QStateMachine`-based example
-7. **Advanced Patterns** — `from`/`to` wildcards, `reversible`, `ScriptAction`, `PropertyAction`
-8. **ASCII Diagrams** — six diagrams covering state lifecycle, traffic light FSM, animation timeline, element selection guide, transition flowchart, and nesting hierarchy
-9. **Summary** — consolidated takeaways and performance tips
-
-> **Topic:** PropertyChanges, AnchorChanges, ParentChange inside `State{}`; `Transition{}` with
-> `NumberAnimation` and `SequentialAnimation` for fluid state changes.
-
----
 
 ## Table of Contents
 

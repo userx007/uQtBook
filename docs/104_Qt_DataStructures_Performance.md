@@ -1,14 +1,14 @@
-# Qt Data Structures & High-Performance Implementations
+# 104. Qt Data Structures & High-Performance Implementations
 
 ## Table of Contents
-1. [Message Queues](#message-queues)
-2. [Heaps](#heaps)
-3. [Stacks](#stacks)
-4. [Linked Lists](#linked-lists)
-5. [Hash Tables & Maps](#hash-tables--maps)
-6. [Trees](#trees)
-7. [Performance Patterns & Best Practices](#performance-patterns--best-practices)
-8. [Benchmarking in Qt](#benchmarking-in-qt)
+1. [Message Queues](#1-message-queues)
+2. [Heaps](#2-heaps)
+3. [Stacks](#3-stacks)
+4. [Linked Lists](#4-linked-lists)
+5. [Hash Tables & Maps](#5-hash-tables--maps)
+6. [Trees](#6-trees)
+7. [Performance Patterns & Best Practices](#7-performance-patterns--best-practices)
+8. [Benchmarking in Qt](#8-benchmarking-in-qt)
 
 ---
 

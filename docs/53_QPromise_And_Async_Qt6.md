@@ -22,7 +22,7 @@
 ## Table of Contents
 
 1. [Conceptual Overview](#conceptual-overview)
-2. [QFuture\<T\> and QPromise\<T\> — The Basics](#qfuturet-and-qpromisett--the-basics)
+2. [QFuture\<T\> and QPromise\<T\> — The Basics](#qfuturet-and-qpromiset--the-basics)
 3. [Creating and Fulfilling a QPromise](#creating-and-fulfilling-a-qpromise)
 4. [Continuation Chaining with `.then()` and `.onFailed()`](#continuation-chaining-with-then-and-onfailed)
 5. [Error Propagation and Exception Handling](#error-propagation-and-exception-handling)
